@@ -38,7 +38,7 @@ Leyenda: ✅ arreglado · 🟡 pendiente o aceptado
 ## Sincronización (Supabase)
 
 - **Acceso:** cada móvil entra sin registrarse (usuario anónimo de Supabase). Para ver o cambiar los datos hay que **unirse al viaje con el código de vuelo**.
-- **El código no se guarda:** en la base de datos solo está su huella SHA-256, y el código no está en el repositorio.
+- **El código no se guarda en la base de datos:** solo su huella SHA-256. El código está en `config.js` para que la app entre sola (ver R10).
 - **Seguridad por filas (RLS):** solo los miembros del viaje leen su progreso. No se pueden listar otros viajes.
 - **Cambios solo con funciones:** el progreso se modifica únicamente con funciones que comprueban que eres miembro y validan los valores (casilla 0–8, reto 0–4, respuesta 0–2). No hay escritura directa en las tablas.
 - **Límites de tamaño:** las tablas no admiten más de 9 casillas, 5 retos ni un JSON grande, así que no se pueden usar como almacén de otras cosas.
@@ -63,10 +63,11 @@ Leyenda: ✅ arreglado · 🟡 pendiente o aceptado
 | R7 | La CSP permitía conectar con cualquier proyecto `*.supabase.co` | Seguridad | ✅ | Limitada al proyecto `rlsohacgtnwuedrsywfx` |
 | R8 | El proyecto se creó sin «Grant API access automatically» | Seguridad | ✅ | Permisos mínimos explícitos en `setup.sql` |
 | R9 | Accesos anónimos sin CAPTCHA | Seguridad | 🟡 | Riesgo bajo (solo crea usuarios vacíos). Recomendado si la app se difunde |
+| R10 | El código de vuelo está en `config.js`, que es público, para que los tres móviles entren solos sin escribir nada | Seguridad | 🟡 Aceptado | Decisión de la familia: la app es solo para ellos tres. Quien lea el código de GitHub podría entrar y marcar casillas, pero no ver ni tocar nada más (las reglas siguen impidiendo escrituras directas y valores inventados). Si hiciera falta, se cambia el código creando otro viaje |
 
 ## Tests automáticos
 
 En `tests/` (Node + Chrome + axe-core). **24 tests, todos pasan** (1 de enero de 2027).
 
 - `npm test` → 19 tests sin conexión: funcionamiento (bingo, líneas, retos, preguntas, reinicio, guardado), accesibilidad (axe-core WCAG 2.2 AA en claro y oscuro, teclado, foco, tamaño táctil, sin scroll horizontal) y seguridad (datos corruptos, CSP activa, nada de terceros, sin `innerHTML`, `eval` ni claves secretas).
-- `FLIGHT_CODE=… npm run test:sync` → 5 tests contra Supabase: sin unirse no se ve nada, código falso rechazado, escritura directa bloqueada, valores inventados rechazados, no se tocan otros viajes, y dos móviles sincronizados en tiempo real.
+- `npm run test:sync` → 5 tests contra Supabase: sin unirse no se ve nada, código falso rechazado, escritura directa bloqueada, valores inventados rechazados, no se tocan otros viajes, y dos móviles sincronizados en tiempo real.

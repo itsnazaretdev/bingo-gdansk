@@ -108,21 +108,25 @@
       auth: { persistSession: true, autoRefreshToken: true, storageKey: "gdn-auth" },
     });
     takeCodeFromUrl();
-    addEventListener("online", () => flush());
+    addEventListener("online", () => {
+      const c = store.get(K_CODE) || CFG.flightCode;
+      if (!trip && c) join(c).then(() => handlers.joined && handlers.joined()).catch(() => {});
+      else flush();
+    });
     addEventListener("offline", () => status("offline", "Sin conexión. Se enviará al volver la cobertura."));
-    const code = store.get(K_CODE);
+    const code = store.get(K_CODE) || CFG.flightCode;
     try {
       if (trip) { await ensureSession(); await afterJoin(); }
       else if (code) { await join(code); }
     } catch (e) {
       if (isNetErr(e)) status("offline", "Sin conexión. Se enviará al volver la cobertura.");
-      else { status("error", "No se pudo entrar en el vuelo."); if (!trip) store.del(K_CODE); }
+      else { status("error", "No se pudo entrar en el vuelo."); if (!trip && !CFG.flightCode) store.del(K_CODE); }
     }
     return { enabled: true, joined: !!trip };
   }
 
   function inviteLink() {
-    const code = store.get(K_CODE);
+    const code = store.get(K_CODE) || CFG.flightCode;
     return code ? location.origin + location.pathname + "#vuelo=" + encodeURIComponent(code) : "";
   }
 

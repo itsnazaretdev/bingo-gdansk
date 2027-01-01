@@ -34,7 +34,12 @@ async function newPage(browser, { offline = false } = {}) {
   const page = await ctx.newPage();
   page.errors = [];
   page.on("pageerror", (e) => page.errors.push(e.message));
-  page.on("console", (m) => { if (m.type() === "error") page.errors.push(m.text()); });
+  page.on("console", (m) => {
+    if (m.type() !== "error") return;
+    // Sin conexión, los fallos de red hacia Supabase son esperados
+    if (offline && (m.text().startsWith("Failed to load resource") || m.text() === "JSHandle@error")) return;
+    page.errors.push(m.text());
+  });
   await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
   if (offline) {
     // Bloquea Supabase para que los tests locales no toquen el servidor real

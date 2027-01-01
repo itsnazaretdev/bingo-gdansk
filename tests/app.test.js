@@ -95,10 +95,12 @@ test("empezar de cero pide confirmación y borra todo", async () => {
   assert.equal(await page.evaluate(() => document.activeElement.id), "resetBtn");
 });
 
-test("sin código de vuelo muestra el formulario para unirse", async () => {
+test("no pide código de vuelo, y sin cobertura sigue funcionando", async () => {
   const page = await open();
-  assert.equal(await page.$eval("#join", (e) => e.hidden), false);
-  assert.equal(await page.$eval("#inviteBtn", (e) => e.hidden), true);
+  assert.equal(await page.$eval("#join", (e) => e.hidden), true, "sin formulario de código");
+  await page.click("#cell-5");
+  assert.equal(await pressed(page, "#cell-5"), "true", "se puede marcar sin conexión");
+  assert.notEqual(await page.$eval("#sync", (e) => e.dataset.state), "ok", "avisa de que no está sincronizado");
 });
 
 // ───────── Accesibilidad ─────────
@@ -198,7 +200,7 @@ test("la página no carga nada de terceros (ni Google Fonts)", async () => {
   assert.deepEqual(external, []);
 });
 
-test("el código no usa innerHTML ni eval, y el código de vuelo no está en el repositorio", () => {
+test("el código no usa innerHTML ni eval, ni claves secretas", () => {
   for (const f of ["app.js", "sync.js", "sw.js"]) {
     const src = fs.readFileSync(path.join(ROOT, f), "utf8");
     assert.doesNotMatch(src, /innerHTML|eval\(|new Function/, f);

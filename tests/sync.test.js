@@ -1,6 +1,5 @@
 // Tests contra el Supabase real: sincronización y reglas de seguridad.
-// Necesitan el código de vuelo, que no está en el repositorio:
-//   FLIGHT_CODE=GDN27-XXXX-XXXX npm run test:sync
+// Usan el código de vuelo de config.js (o FLIGHT_CODE si se pasa).
 const { test, before, after } = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -8,11 +7,11 @@ const path = require("node:path");
 const { createClient } = require("@supabase/supabase-js");
 const { startServer, launch, newPage, ROOT } = require("./helpers");
 
-const CODE = process.env.FLIGHT_CODE;
 const cfgSrc = fs.readFileSync(path.join(ROOT, "config.js"), "utf8");
+const CODE = process.env.FLIGHT_CODE || (cfgSrc.match(/flightCode:\s*"([^"]+)"/) || [])[1];
 const URL_ = cfgSrc.match(/supabaseUrl:\s*"([^"]+)"/)[1];
 const KEY = cfgSrc.match(/supabaseKey:\s*"([^"]+)"/)[1];
-const skip = !CODE && "falta FLIGHT_CODE";
+const skip = !CODE && "falta el código de vuelo";
 
 let server, browser;
 before(async () => { if (skip) return; server = await startServer(); browser = await launch(); });
@@ -61,8 +60,8 @@ test("dos móviles: lo que marca uno lo ve el otro al momento", { skip }, async 
   await ok(A);
   assert.equal(A.url().includes("vuelo"), false, "el código se quita de la dirección");
   await B.goto(server.url, { waitUntil: "networkidle0" });
-  await B.type("#joinCode", CODE); await B.click("#joinBtn");
-  await ok(B);
+  await ok(B); // entra solo, sin escribir nada
+  assert.equal(await B.$eval("#join", (e) => e.hidden), true);
   // Usa la casilla 8 y la deja como estaba
   const was = (await A.$eval("#cell-8", (e) => e.getAttribute("aria-pressed"))) === "true";
   await A.click("#cell-8");

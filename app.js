@@ -269,7 +269,8 @@
   // ───── Tripulación (Supabase) ─────
   function setSync(state, text) { const s = $("#sync"); s.dataset.state = state; s.textContent = text; }
   function showJoined(joined) {
-    $("#join").hidden = !window.Sync || !Sync.enabled || joined;
+    const auto = !!(window.GDN_CONFIG || {}).flightCode;
+    $("#join").hidden = !window.Sync || !Sync.enabled || joined || auto;
     $("#inviteBtn").hidden = !joined;
   }
   $("#join").addEventListener("submit", async (e) => {
@@ -302,6 +303,7 @@
         keepFocus(() => { renderBingo(); renderRetos(); renderQuiz(); });
       },
       status: setSync,
+      joined: () => showJoined(true),
     }).then((r) => showJoined(r.joined));
   }
 
