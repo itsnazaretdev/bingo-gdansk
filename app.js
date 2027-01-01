@@ -30,6 +30,16 @@
     ["Los enanitos de bronce por las calles son de…", ["Gdańsk", "Wrocław", "Cracovia"], 1, "¡Trampa! Son de Wrocław. En Gdańsk abundan los leones del escudo."],
   ];
 
+  const CREW = {
+    adrian: { name: "Adrián", role: "Capitán" },
+    antonio: { name: "Antonio", role: "Copiloto" },
+    mari: { name: "Mari", role: "Cabin crew" },
+  };
+  const K_ME = "gdn-me";
+  let ME = null;
+  try { ME = localStorage.getItem(K_ME); } catch (e) {}
+  if (!CREW[ME]) ME = null;
+
   const LINES = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
   const KEY = "gdansk-bingo-v2";
   const $ = (s) => document.querySelector(s);
@@ -51,14 +61,18 @@
     const r = raw && typeof raw === "object" ? raw : {};
     const bingo = [...new Set((Array.isArray(r.bingo) ? r.bingo : []).filter((n) => Number.isInteger(n) && n >= 0 && n < BINGO.length))];
     const retos = [...new Set((Array.isArray(r.retos) ? r.retos : []).filter((x) => typeof x === "string" && /^0-[0-4]$/.test(x)))];
-    const quiz = {};
-    if (r.quiz && typeof r.quiz === "object") {
-      for (const [k, v] of Object.entries(r.quiz)) {
+    const quizBy = {};
+    const src = r.quizBy && typeof r.quizBy === "object" ? r.quizBy : {};
+    for (const p of Object.keys(CREW)) {
+      quizBy[p] = {};
+      const m = src[p];
+      if (!m || typeof m !== "object") continue;
+      for (const [k, v] of Object.entries(m)) {
         const q = Number(k);
-        if (Number.isInteger(q) && q >= 0 && q < QUIZ.length && Number.isInteger(v) && v >= 0 && v < QUIZ[q][1].length) quiz[q] = v;
+        if (Number.isInteger(q) && q >= 0 && q < QUIZ.length && Number.isInteger(v) && v >= 0 && v < QUIZ[q][1].length) quizBy[p][q] = v;
       }
     }
-    return { bingo, retos, quiz };
+    return { bingo, retos, quizBy };
   }
   let S = clean(null);
   try { S = clean(JSON.parse(localStorage.getItem(KEY) || "null")); } catch (e) {}
@@ -185,8 +199,9 @@
   function renderQuiz(focusWhy) {
     const root = $("#qList"); root.replaceChildren();
     let ok = 0, answered = 0;
+    const mine = (ME && S.quizBy[ME]) || {};
     QUIZ.forEach((q, qi) => {
-      const a = S.quiz[qi], has = a !== undefined;
+      const a = mine[qi], has = a !== undefined;
       if (has) { answered++; if (a === q[2]) ok++; }
       const card = el("div", { class: "q", role: "group", "aria-labelledby": "qh-" + qi },
         el("div", { class: "n", text: `Pregunta ${qi + 1} de ${QUIZ.length}` }),
@@ -199,8 +214,8 @@
         opts.append(el("button", {
           type: "button", id: `q${qi}-o${oi}`, class: cls, "aria-disabled": has, "aria-label": label,
           onclick: () => {
-            if (S.quiz[qi] !== undefined) return;
-            S.quiz[qi] = oi; save(); window.Sync && Sync.answer(qi, oi);
+            if (!ME || S.quizBy[ME][qi] !== undefined) return;
+            S.quizBy[ME][qi] = oi; save(); window.Sync && Sync.answer(ME, qi, oi);
             renderQuiz(qi);
           },
         }, t));
@@ -209,7 +224,7 @@
       if (has) card.append(el("p", { class: "why", id: "why-" + qi, tabindex: "-1", text: (a === q[2] ? "¡Correcto! " : "Casi. ") + q[3] }));
       root.append(card);
     });
-    $("#score").textContent = `${ok} acierto${ok === 1 ? "" : "s"} de ${answered} respondidas`;
+    $("#score").textContent = `${ME ? "Tus aciertos, " + CREW[ME].name + ": " : ""}${ok} de ${answered} respondidas`;
     if (focusWhy !== undefined) { const w = document.getElementById("why-" + focusWhy); if (w) w.focus(); }
   }
 
@@ -224,7 +239,7 @@
     const shared = window.Sync && Sync.joined;
     const no = el("button", { type: "button", id: "noBtn", text: "Cancelar", onclick: () => renderReset(false).focus() });
     r.replaceChildren(el("div", { class: "confirm-box", role: "group", "aria-labelledby": "resetQ" },
-      el("span", { id: "resetQ", text: shared ? "¿Borrar bingo, retos y respuestas para toda la tripulación?" : "¿Borrar bingo, retos y respuestas?" }),
+      el("span", { id: "resetQ", text: shared ? "¿Borrar bingo, retos y las respuestas de los tres para toda la tripulación?" : "¿Borrar bingo, retos y respuestas?" }),
       el("button", { type: "button", class: "yes", id: "yesBtn", text: "Borrar todo", onclick: () => {
         S = clean(null); save(); lastLines = -1; selected = -1;
         window.Sync && Sync.reset();
@@ -235,7 +250,88 @@
     no.focus();
   }
 
-  function renderAll() { renderBingo(); renderRetos(); renderQuiz(); }
+  function renderAll() { renderMe(); renderBingo(); renderRetos(); renderQuiz(); }
+
+  // ───── Quién usa la app ─────
+  function renderMe() {
+    $("#hello").hidden = !ME;
+    if (!ME) return;
+    $("#meName").textContent = CREW[ME].name;
+    const mine = $(`#passes .pass[data-p="${ME}"]`);
+    PS.prepend(mine);
+    PS.scrollLeft = 0;
+    PD.forEach((d, i) => {
+      const p = PS.children[i].dataset.p;
+      d.setAttribute("aria-label", "Billete de " + CREW[p].name);
+      d.setAttribute("aria-current", i === 0);
+    });
+  }
+
+  // ───── Bienvenida: Empezar viaje → ¿Quién eres? → Imprimiendo billetes ─────
+  const onb = $("#onb");
+  const outside = [document.querySelector(".wrap"), document.querySelector(".tabs")];
+  function showStep(id) {
+    ["#onbStart", "#onbWho", "#onbPrint"].forEach((s) => { $(s).hidden = s !== id; });
+    const h = $(id).querySelector("h2"); if (h) h.focus();
+  }
+  function openOnb(step) {
+    onb.hidden = false; outside.forEach((n) => { n.inert = true; });
+    document.documentElement.style.overflow = "hidden";
+    showStep(step);
+  }
+  function closeOnb() {
+    onb.hidden = true; outside.forEach((n) => { n.inert = false; });
+    document.documentElement.style.overflow = "";
+    $("#hello p").focus();
+  }
+  const PRINT = reduceMotion ? { out: 0, hold: 1200 } : { out: 1000, hold: 1800 };
+  let printTimers = [];
+  function printPasses(person) {
+    printTimers.forEach(clearTimeout); printTimers = [];
+    const later = (fn, ms) => printTimers.push(setTimeout(fn, ms));
+    showStep("#onbPrint");
+    const title = $("#onbPrintTitle");
+    title.textContent = "Imprimiendo billetes…";
+    const holder = $("#onbPasses"); holder.replaceChildren();
+    const go = $("#onbGo"); go.hidden = true;
+    const order = Object.keys(CREW).filter((p) => p !== person).concat(person); // el suyo, el último
+    let t = 300;
+    order.forEach((p, i) => {
+      const c = document.querySelector(`#passes .pass[data-p="${p}"]`).cloneNode(true);
+      c.removeAttribute("aria-label"); c.removeAttribute("role"); c.removeAttribute("aria-roledescription");
+      holder.append(c);
+      const last = i === order.length - 1;
+      later(() => {
+        title.textContent = `Imprimiendo billete ${i + 1} de 3: ${CREW[p].name}`;
+        c.classList.add("out");
+      }, t);
+      t += PRINT.out + PRINT.hold;
+      if (!last) later(() => c.classList.add("away"), t - 350);
+    });
+    later(() => {
+      holder.lastElementChild.append(el("span", { class: "stampd", text: "Embarque confirmado" }));
+      const f = document.querySelector(".printer .fly"); f.classList.remove("go"); void f.offsetWidth; f.classList.add("go");
+      title.textContent = `¡A bordo, ${CREW[person].name}!`;
+      go.hidden = false; go.focus();
+    }, t - PRINT.hold + 400);
+  }
+  $("#onbBegin").addEventListener("click", () => showStep("#onbWho"));
+  document.querySelectorAll(".who button").forEach((b) => b.addEventListener("click", () => {
+    ME = b.dataset.p;
+    try { localStorage.setItem(K_ME, ME); } catch (e) {}
+    printPasses(ME);
+  }));
+  $("#onbGo").addEventListener("click", () => { renderAll(); closeOnb(); });
+  const changeMe = () => openOnb("#onbWho");
+  $("#changeMe").addEventListener("click", changeMe);
+  $("#replayBtn").addEventListener("click", () => openOnb("#onbStart"));
+  $("#inviteBtn").addEventListener("click", async () => {
+    const link = location.origin + location.pathname;
+    try {
+      if (navigator.share) await navigator.share({ title: "Bingo Gdańsk", text: "Bingo de la tripulación para el viaje a Gdańsk", url: link });
+      else { await navigator.clipboard.writeText(link); toast("Enlace copiado. Pégalo en WhatsApp."); }
+    } catch (e) { if (e && e.name !== "AbortError") toast(link); }
+  });
 
   // ───── Aviso de instalación (solo una vez) ─────
   (function () {
@@ -271,7 +367,6 @@
   function showJoined(joined) {
     const auto = !!(window.GDN_CONFIG || {}).flightCode;
     $("#join").hidden = !window.Sync || !Sync.enabled || joined || auto;
-    $("#inviteBtn").hidden = !joined;
   }
   $("#join").addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -286,15 +381,9 @@
     } finally { btn.disabled = false; btn.textContent = "Unirme"; }
   });
   $("#joinCode").addEventListener("input", (e) => e.target.removeAttribute("aria-invalid"));
-  $("#inviteBtn").addEventListener("click", async () => {
-    const link = Sync.inviteLink();
-    try {
-      if (navigator.share) await navigator.share({ title: "Bingo Gdańsk", text: "Únete a la tripulación del Bingo Gdańsk", url: link });
-      else { await navigator.clipboard.writeText(link); toast("Enlace copiado. Pégalo en WhatsApp."); }
-    } catch (e) { if (e && e.name !== "AbortError") toast(link); }
-  });
 
   renderAll(); renderReset(false);
+  if (!ME) openOnb("#onbStart");
 
   if (window.Sync) {
     Sync.init({

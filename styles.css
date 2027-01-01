@@ -56,15 +56,19 @@ button{cursor:pointer}
 .pass{scroll-snap-align:center;background:var(--paper);border-radius:16px;display:grid;grid-template-columns:1fr auto;grid-template-areas:"top top" "main stub";overflow:hidden;border:1px solid var(--line);box-shadow:0 4px 14px rgba(7,53,144,.12)}
 .pass-top{grid-area:top;background:var(--navy);color:var(--yellow);display:flex;align-items:center;gap:8px;padding:9px 14px}
 .pass-top svg{width:18px;height:18px;transform:rotate(45deg);flex:none}
-.pass-top b{font-family:var(--display);font-size:.88rem;letter-spacing:.05em;text-transform:uppercase;white-space:nowrap}
-.pass-top .role{margin-left:auto;background:var(--yellow);color:var(--navy);font-weight:700;font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;padding:3px 8px;border-radius:4px;white-space:nowrap}
+.pass-top b{font-family:var(--display);font-size:.88rem;letter-spacing:.05em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.pass-top .role{flex:none}
+.pass-top .role{margin-left:auto;font-size:.82rem!important;background:var(--yellow);color:var(--navy);font-weight:700;font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;padding:3px 8px;border-radius:4px;white-space:nowrap}
 .pass-main{grid-area:main;padding:12px 14px;display:flex;flex-direction:column;gap:10px;min-width:0}
 .route{display:flex;align-items:center;gap:6px;font-family:var(--display);font-weight:800;font-size:clamp(1.6rem,7vw,2.3rem);color:var(--ink);line-height:1}
 .route small{display:block;font-family:var(--body);font-weight:400;font-size:.75rem;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;margin-top:3px}
 .route .plane{width:.55em;height:.55em;color:var(--amber);transform:rotate(90deg);flex:none}
 .route .dots{flex:1;min-width:6px;border-top:2px dotted var(--line);margin-top:-.5em}
 .name{font-weight:700;font-size:1.05rem;color:var(--ink);letter-spacing:.02em}
-.name span,.fields span{display:block;font-weight:400;font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.fields span{display:block;font-weight:400;font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.name > span{display:inline-block;background:var(--navy);color:var(--yellow);font-weight:700;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;padding:2px 8px;border-radius:4px;margin-bottom:4px}
+.name{display:flex;flex-direction:column;align-items:flex-start}
+.seat b{display:inline-block;background:var(--yellow);color:var(--navy);padding:1px 6px;border-radius:4px;font-size:.88rem;line-height:1.3}
 .fields{display:grid;grid-template-columns:auto minmax(0,1.4fr) auto;gap:8px 12px;font-size:.9rem;font-weight:700;line-height:1.25}
 .prio{font-style:normal;background:var(--yellow);color:var(--navy);padding:0 6px;border-radius:4px;font-size:.82rem}
 .stub{grid-area:stub;color:var(--navy);border-left:2px dashed var(--line);padding:12px 10px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;background:var(--yellow);min-width:80px;position:relative}
@@ -164,8 +168,52 @@ section h2{font-size:1.4rem}
 .confirm-box .yes{background:var(--bad);color:#fff;border-color:var(--bad)}
 .toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 16px;border-radius:99px;font-size:.9rem;z-index:30;max-width:calc(100% - 32px);text-align:center}
 .toast:empty{display:none}
+.more{text-align:center}
+.more summary{cursor:pointer;color:var(--muted);font-size:.88rem;min-height:44px;display:inline-flex;align-items:center;padding:0 8px;border-radius:8px}
+.more[open] summary{margin-bottom:6px}
+.more summary:focus-visible{outline:3px solid var(--focus)}
 .credits{font-size:.8rem;color:var(--muted);text-align:center;line-height:1.6}
 .credits a{color:inherit}
 
 @media (max-width:420px){.grid{gap:8px}}
 @media (prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* Saludo */
+.hello{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:-8px}
+.hello p:focus{outline:none}
+.hello p{margin:0;font-family:var(--display);font-weight:800;font-size:1.25rem}
+.linkish{background:none;border:0;color:var(--muted);text-decoration:underline;font-size:.88rem;min-height:44px;padding:0 4px}
+
+/* Bienvenida (primera vez) */
+.onb{position:fixed;inset:0;z-index:50;background:var(--navy);color:#fff;overflow-y:auto;
+  padding:max(24px,env(safe-area-inset-top,0px)) max(20px,env(safe-area-inset-right,0px)) max(24px,env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px))}
+.onb-inner{max-width:460px;min-height:100%;margin:0 auto;display:flex;flex-direction:column;justify-content:center}
+.onb-step{display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px}
+.onb-logo{border-radius:20px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.onb-kicker{margin:0;color:var(--yellow);font-weight:700;font-size:.85rem;letter-spacing:.12em;text-transform:uppercase}
+.onb h2{font-size:clamp(1.8rem,8vw,2.4rem);color:#fff}
+.onb h2:focus{outline:none}
+.onb-sub{margin:0;color:#d5def5;font-size:1.05rem}
+.onb-cta{margin-top:10px;font-size:1.1rem;padding:14px 28px;min-height:56px}
+.onb :focus-visible{outline-color:var(--yellow)}
+.who{display:flex;flex-direction:column;gap:12px;width:100%;margin-top:6px}
+.who button{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:64px;padding:12px 18px;border-radius:16px;border:2px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;text-align:left}
+.who button b{font-family:var(--display);font-size:1.5rem}
+.who-role{background:var(--yellow);color:var(--navy);font-weight:700;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;padding:3px 8px;border-radius:4px}
+.who button:active{transform:scale(.98)}
+
+/* Impresora de billetes */
+.printer{position:relative;width:100%;max-width:360px;margin:8px auto 0;padding-top:14px}
+.printer .slot{height:14px;border-radius:99px;background:#02102e;box-shadow:inset 0 3px 6px rgba(0,0,0,.6);position:relative;z-index:3}
+.printer .paper{position:relative;height:250px;margin:-7px 10px 0;overflow:hidden;z-index:2}
+.printer .paper .pass{position:absolute;left:0;right:0;top:0;transform:translateY(-105%);box-shadow:0 10px 24px rgba(0,0,0,.35);color:var(--ink)}
+.printer .paper .pass.out{animation:print 1s cubic-bezier(.2,.8,.3,1) forwards}
+.printer .paper .pass.away{animation:away .45s ease-in forwards}
+@keyframes print{0%{transform:translateY(-105%)}70%{transform:translateY(4%)}100%{transform:translateY(0)}}
+@keyframes away{0%{transform:translateY(0)}100%{transform:translate(115%,6%) rotate(8deg);opacity:0}}
+.stampd{position:absolute;right:10px;bottom:16px;z-index:5;border:3px solid var(--ok);color:var(--ok);background:rgba(255,255,255,.9);font-family:var(--display);font-weight:800;font-size:.9rem;letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:6px;transform:rotate(-12deg) scale(0);animation:stamp .35s ease-out forwards}
+@keyframes stamp{0%{transform:rotate(-12deg) scale(2.4);opacity:0}100%{transform:rotate(-12deg) scale(1);opacity:1}}
+.printer .fly{position:absolute;top:-18px;left:-40px;font-size:1.6rem;opacity:0}
+.printer .fly.go{animation:fly 1.4s ease-in forwards}
+@keyframes fly{0%{transform:translate(0,20px) rotate(10deg);opacity:1}100%{transform:translate(440px,-40px) rotate(10deg);opacity:1}}
+@media (prefers-reduced-motion:reduce){.printer .paper .pass.out{animation:none;transform:none}.printer .paper .pass.away{animation:none;opacity:0}.stampd{animation:none;transform:rotate(-12deg)}.printer .fly{display:none}}

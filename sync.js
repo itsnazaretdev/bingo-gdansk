@@ -52,9 +52,13 @@
   }
 
   async function fetchProgress() {
-    const { data, error } = await sb.from("progress").select("bingo,retos,quiz").eq("trip_id", trip).maybeSingle();
+    let { data, error } = await sb.from("progress").select("bingo,retos,quiz_by").eq("trip_id", trip).maybeSingle();
+    if (error && error.code === "42703") {
+      // Base de datos sin la columna de respuestas por persona: seguir con lo demás
+      ({ data, error } = await sb.from("progress").select("bingo,retos").eq("trip_id", trip).maybeSingle());
+    }
     if (error) throw error;
-    if (data) handlers.progress({ bingo: data.bingo || [], retos: data.retos || [], quiz: data.quiz || {} });
+    if (data) handlers.progress({ bingo: data.bingo || [], retos: data.retos || [], quizBy: data.quiz_by || {} });
   }
 
   function subscribe() {
@@ -88,8 +92,9 @@
   function queue(fn, args) {
     if (!enabled || !trip) return;
     // Deja solo la última operación sobre el mismo elemento
-    const key = fn + JSON.stringify(Object.values(args).slice(0, 1));
-    outbox = outbox.filter((o) => o.fn + JSON.stringify(Object.values(o.args).slice(0, 1)) !== key || fn === "reset_progress");
+    const idOf = (f, a) => f + JSON.stringify(Object.entries(a).filter(([k]) => k !== "p_on" && k !== "p_opt"));
+    const key = idOf(fn, args);
+    outbox = outbox.filter((o) => idOf(o.fn, o.args) !== key);
     if (fn === "reset_progress") outbox = [];
     outbox.push({ fn, args }); saveOutbox();
     flush();
@@ -157,7 +162,7 @@
     init, join, inviteLink,
     toggleBingo: (cell, on) => queue("toggle_bingo", { p_cell: cell, p_on: on }),
     toggleReto: (id, on) => queue("toggle_reto", { p_reto: id, p_on: on }),
-    answer: (q, opt) => queue("answer_quiz", { p_q: q, p_opt: opt }),
+    answer: (person, q, opt) => queue("answer_quiz_by", { p_person: person, p_q: q, p_opt: opt }),
     reset: () => queue("reset_progress", {}),
   };
 })();

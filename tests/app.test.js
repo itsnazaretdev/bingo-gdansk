@@ -9,8 +9,10 @@ let server, browser;
 before(async () => { server = await startServer(); browser = await launch(); });
 after(async () => { await browser?.close(); server?.srv.close(); });
 
-const open = async (opts) => {
+// Por defecto, el móvil ya ha elegido tripulante (Adrián)
+const open = async ({ me = "adrian", ...opts } = {}) => {
   const page = await newPage(browser, { offline: true, ...opts });
+  if (me) await page.evaluateOnNewDocument((m) => { if (!localStorage.getItem("gdn-me")) localStorage.setItem("gdn-me", m); }, me);
   await page.goto(server.url, { waitUntil: "networkidle0" });
   return page;
 };
@@ -29,9 +31,9 @@ test("carga sin errores y muestra 9 casillas, 5 retos y 5 preguntas", async () =
 
 test("los billetes muestran la tripulación correcta", async () => {
   const page = await open();
-  const names = await page.$$eval(".pass .name", (n) => n.map((x) => x.textContent.trim()));
+  const names = await page.$$eval("#passes .pass .name", (n) => n.map((x) => x.textContent.trim()));
   assert.deepEqual(names, ["PilotoGUTIÉRREZ ADRIÁN", "CopilotoGUTIÉRREZ ANTONIO", "Cabin crewMARTÍN MARI"]);
-  const seats = await page.$$eval(".pass .fields div:nth-child(2)", (n) => n.map((x) => x.textContent.replace("Asiento", "").trim()));
+  const seats = await page.$$eval("#passes .pass .seat b", (n) => n.map((x) => x.textContent.trim()));
   assert.deepEqual(seats, ["Piloto al mando", "Segundo al mando", "Jump seat"]);
 });
 
@@ -79,12 +81,13 @@ test("preguntas: responder muestra la explicación y no deja cambiar la respuest
   assert.match(await page.$eval("#why-0", (e) => e.textContent), /^¡Correcto!/, "la respuesta no cambia");
   await page.click("#q4-o0"); // incorrecta
   assert.match(await page.$eval("#why-4", (e) => e.textContent), /^Casi/);
-  assert.equal(await page.$eval("#score", (e) => e.textContent), "1 acierto de 2 respondidas");
+  assert.equal(await page.$eval("#score", (e) => e.textContent), "Tus aciertos, Adrián: 1 de 2 respondidas");
 });
 
 test("empezar de cero pide confirmación y borra todo", async () => {
   const page = await open();
   await page.click("#cell-1");
+  await page.click(".more summary");
   await page.click("#resetBtn");
   assert.equal(await page.evaluate(() => document.activeElement.id), "noBtn", "el foco va a Cancelar");
   await page.click("#noBtn");
@@ -103,10 +106,64 @@ test("no pide código de vuelo, y sin cobertura sigue funcionando", async () => 
   assert.notEqual(await page.$eval("#sync", (e) => e.dataset.state), "ok", "avisa de que no está sincronizado");
 });
 
+// ───────── Tripulante y bienvenida ─────────
+
+test("primera vez: Empezar el embarque → ¿Quién eres? → imprime los billetes", async () => {
+  const page = await open({ me: null });
+  assert.equal(await page.$eval("#onb", (e) => e.hidden), false, "sale la bienvenida");
+  assert.equal(await page.$eval(".wrap", (e) => e.inert), true, "el resto de la app queda inactivo");
+  await page.click("#onbBegin");
+  assert.equal(await page.evaluate(() => document.activeElement.id), "onbWhoTitle");
+  await page.click('.who button[data-p="mari"]');
+  await page.waitForFunction(() => /billete 1 de 3/.test(document.querySelector("#onbPrintTitle").textContent));
+  await page.waitForFunction(() => /billete 2 de 3/.test(document.querySelector("#onbPrintTitle").textContent), { timeout: 5000 });
+  await page.waitForSelector("#onbGo:not([hidden])", { timeout: 15000 });
+  assert.equal(await page.$$eval("#onbPasses .pass", (p) => p.length), 3, "imprime los tres billetes");
+  assert.equal(await page.$eval("#onbPasses .pass:last-child", (p) => p.dataset.p), "mari", "el suyo queda encima");
+  assert.ok(await page.$("#onbPasses .stampd"), "sello de embarque confirmado");
+  assert.equal(await page.$eval("#onbPrintTitle", (e) => e.textContent), "¡A bordo, Mari!");
+  await page.click("#onbGo");
+  assert.equal(await page.$eval("#onb", (e) => e.hidden), true);
+  assert.equal(await page.$eval("#meName", (e) => e.textContent), "Mari");
+  assert.equal(await page.$eval("#passes .pass:first-child", (p) => p.dataset.p), "mari", "su billete, el primero");
+  assert.equal(await page.$(".me-tag"), null, "sin etiqueta «Tú»");
+  assert.equal(await page.$$eval("#passes .pass", (p) => p.length), 3, "se ven los tres billetes");
+  await page.reload({ waitUntil: "networkidle0" });
+  assert.equal(await page.$eval("#onb", (e) => e.hidden), true, "no vuelve a salir");
+  await page.click("#replayBtn");
+  assert.equal(await page.$eval("#onbStart", (e) => e.hidden), false, "se puede volver a ver con el botón");
+});
+
+test("cada tripulante guarda sus propias respuestas", async () => {
+  const page = await open();
+  await page.click("#t-quiz");
+  await page.click("#q0-o1");
+  await page.click("#changeMe");
+  await page.click('.who button[data-p="antonio"]');
+  await page.waitForSelector("#onbGo:not([hidden])", { timeout: 15000 });
+  await page.click("#onbGo");
+  assert.equal(await page.$("#why-0"), null, "Antonio no ve las respuestas de Adrián");
+  assert.equal(await page.$eval("#score", (e) => e.textContent), "Tus aciertos, Antonio: 0 de 0 respondidas");
+  await page.click("#q0-o0");
+  assert.match(await page.$eval("#why-0", (e) => e.textContent), /^Casi/);
+});
+
+test("axe-core: la bienvenida también es accesible", async () => {
+  const page = await newPage(browser, { offline: true });
+  await page.setBypassCSP(true);
+  await page.goto(server.url, { waitUntil: "networkidle0" });
+  await page.addScriptTag({ path: require.resolve("axe-core") });
+  const run = () => page.evaluate(async () => (await axe.run(document.querySelector("#onb"), { runOnly: ["wcag2a", "wcag2aa", "wcag22aa"] })).violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`));
+  assert.deepEqual(await run(), []);
+  await page.click("#onbBegin");
+  assert.deepEqual(await run(), []);
+});
+
 // ───────── Accesibilidad ─────────
 
 test("axe-core: sin problemas de accesibilidad (WCAG 2.2 AA) en las tres secciones", async () => {
   const page = await newPage(browser, { offline: true });
+  await page.evaluateOnNewDocument(() => localStorage.setItem("gdn-me", "adrian"));
   await page.setBypassCSP(true); // solo para inyectar axe
   await page.goto(server.url, { waitUntil: "networkidle0" });
   await page.addScriptTag({ path: require.resolve("axe-core") });
@@ -125,6 +182,7 @@ test("axe-core: sin problemas de accesibilidad (WCAG 2.2 AA) en las tres seccion
 test("axe-core: también sin problemas en modo oscuro", async () => {
   const page = await newPage(browser, { offline: true });
   await page.emulateMediaFeatures([{ name: "prefers-color-scheme", value: "dark" }]);
+  await page.evaluateOnNewDocument(() => localStorage.setItem("gdn-me", "adrian"));
   await page.setBypassCSP(true);
   await page.goto(server.url, { waitUntil: "networkidle0" });
   await page.addScriptTag({ path: require.resolve("axe-core") });
@@ -194,6 +252,7 @@ test("la política CSP está activa y bloquea scripts externos", async () => {
 
 test("la página no carga nada de terceros (ni Google Fonts)", async () => {
   const page = await newPage(browser);
+  await page.evaluateOnNewDocument(() => localStorage.setItem("gdn-me", "adrian"));
   const external = [];
   page.on("request", (r) => { const u = new URL(r.url()); if (u.hostname !== "127.0.0.1" && !u.hostname.endsWith("supabase.co")) external.push(u.hostname); });
   await page.goto(server.url, { waitUntil: "networkidle0" });
