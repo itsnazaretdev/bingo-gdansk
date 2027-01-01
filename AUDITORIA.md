@@ -67,7 +67,17 @@ Leyenda: ✅ arreglado · 🟡 pendiente o aceptado
 
 ## Tests automáticos
 
-En `tests/` (Node + Chrome + axe-core). **25 tests, todos pasan** (1 de enero de 2027).
+En `tests/` (Node + Chrome + axe-core). **29 tests, todos pasan** (1 de enero de 2027).
 
-- `npm test` → 19 tests sin conexión: funcionamiento (bingo, líneas, retos, preguntas, reinicio, guardado), accesibilidad (axe-core WCAG 2.2 AA en claro y oscuro, teclado, foco, tamaño táctil, sin scroll horizontal) y seguridad (datos corruptos, CSP activa, nada de terceros, sin `innerHTML`, `eval` ni claves secretas).
+- `npm test` → 23 tests sin conexión: funcionamiento (bienvenida e impresión de billetes, respuestas por tripulante, respuestas que no se pierden al sincronizar, bingo, líneas, retos, preguntas, reinicio, guardado), accesibilidad (axe-core WCAG 2.2 AA en claro y oscuro, teclado, foco, tamaño táctil, sin scroll horizontal) y seguridad (datos corruptos, CSP activa, nada de terceros, sin `innerHTML`, `eval` ni claves secretas).
 - `npm run test:sync` → 6 tests contra Supabase: sin unirse no se ve nada, código falso rechazado, escritura directa bloqueada, valores inventados rechazados, no se tocan otros viajes, dos móviles sincronizados en tiempo real y recuperación si la sesión deja de ser válida.
+
+## Tercera revisión: tripulante y trivia por persona
+
+| # | Hallazgo | Tipo | Estado | Arreglo |
+|---|---|---|---|---|
+| T1 | Las respuestas se borraban si el servidor aún no las aceptaba | Fallo | ✅ | Los cambios pendientes se aplican encima de lo que llega del servidor y se reintentan. Test de regresión |
+| T2 | Bienvenida a pantalla completa | A11y | ✅ | `role="dialog"` y `aria-modal`, resto de la app `inert`, foco en cada título y revisada con axe-core |
+| T3 | Animación de impresión | A11y · 2.3.3 | ✅ | Con «reducir movimiento» los billetes aparecen sin animación |
+| T4 | `answer_quiz_by` | Seguridad | ✅ | Solo admite a adrian, antonio o mari, preguntas 0–4 y opciones 0–2. Una respuesta dada no se puede cambiar |
+| T5 | Límite de accesos anónimos de Supabase agotado por los tests | Operación | ✅ | Los tests usan una sola sesión; límite subido en Supabase |
