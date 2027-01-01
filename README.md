@@ -29,3 +29,14 @@ Bingo, retos y preguntas para el viaje de la tripulación Gutiérrez–Martín d
 4. **Authentication › Sign In / Providers:** activar **Allow anonymous sign-ins**.
 5. **Project Settings › API:** copiar la *Project URL* y la clave *anon public* en `config.js`.
 6. Compartir el enlace de invitación desde la app («Invitar a la tripulación»).
+
+## Tests
+
+```bash
+cd tests
+npm install
+npm test                                   # 19 tests sin conexión
+FLIGHT_CODE=GDN27-XXXX-XXXX npm run test:sync   # 5 tests contra Supabase
+```
+
+Usan el Chrome instalado (cambiar la ruta con `CHROME_PATH` si hace falta).

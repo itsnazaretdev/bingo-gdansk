@@ -1,0 +1,15 @@
+{
+  "name": "bingo-gdansk-tests",
+  "private": true,
+  "description": "Tests de la app Bingo Gdańsk",
+  "scripts": {
+    "test": "node --test --test-concurrency=1 app.test.js",
+    "test:sync": "node --test --test-concurrency=1 sync.test.js",
+    "test:all": "node --test --test-concurrency=1 app.test.js sync.test.js"
+  },
+  "devDependencies": {
+    "@supabase/supabase-js": "2.45.4",
+    "axe-core": "4.10.0",
+    "puppeteer-core": "22.15.0"
+  }
+}

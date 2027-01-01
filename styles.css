@@ -14,7 +14,7 @@
   --amber:#f1c933; --brick:#ff8a7e; --ok:#6cc48a; --bad:#ff8a7e; --focus:#f1c933; color-scheme:dark}
 
 *{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
+html{-webkit-text-size-adjust:100%;scroll-padding-bottom:calc(110px + env(safe-area-inset-bottom,0px))}
 :root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.5;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
@@ -163,6 +163,7 @@ section h2{font-size:1.4rem}
 .confirm-box button{border-radius:999px;padding:10px 16px;min-height:44px;border:1px solid var(--line);background:var(--paper)}
 .confirm-box .yes{background:var(--bad);color:#fff;border-color:var(--bad)}
 .toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 16px;border-radius:99px;font-size:.9rem;z-index:30;max-width:calc(100% - 32px);text-align:center}
+.toast:empty{display:none}
 .credits{font-size:.8rem;color:var(--muted);text-align:center;line-height:1.6}
 .credits a{color:inherit}
 

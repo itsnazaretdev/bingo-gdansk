@@ -16,10 +16,10 @@
 
   const RETOS = [
     ["Foto de los tres imitando a Neptuno", "Un paraguas vale como tridente."],
-    ["Brindar diciendo «Na zdrowie»", "Es «¡salud!» en polaco."],
+    ["Pedir una cerveza en polaco: «Jedno piwo, proszę»", "Se dice «YED-no PI-vo, PRO-she». Y al brindar: «Na zdrowie» (na ZDRO-vie), ¡salud!"],
     ["Adrián explica qué modelo es el primer avión que veáis allí", "Modelo, aerolínea y cómo lo ha sabido."],
     ["Antonio y Mari eligen el mejor banco con vistas", "Sitio oficial de descanso."],
-    ["Dar las gracias en polaco: «Dziękuję»", "Se dice más o menos «yen-kú-ye»."],
+    ["Pedir la cuenta en polaco: «Poproszę rachunek»", "Se dice «po-PRO-she ra-JU-nek». Al irse: «Dziękuję, do widzenia» (yen-KU-ye, do vi-DZE-ña), gracias y adiós."],
   ];
 
   const QUIZ = [
@@ -73,8 +73,8 @@
 
   let toastTimer;
   function toast(text) {
-    const t = $("#toast"); t.textContent = text; t.hidden = false;
-    clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 2600);
+    const t = $("#toast"); t.textContent = text;
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.textContent = ""; }, 3000);
   }
 
   // ───── Pestañas con teclado (flechas, Inicio, Fin) ─────
@@ -128,7 +128,7 @@
       const b = el("button", {
         type: "button", id: "cell-" + i,
         class: "cell" + (on(i) ? " on" : "") + (win.has(i) ? " win" : "") + (i === selected ? " sel" : ""),
-        "aria-pressed": on(i), "aria-describedby": "panelTitle",
+        "aria-pressed": on(i),
         onclick: () => toggleCell(i),
       });
       b.style.backgroundImage = `url("${d[0]}")`;

@@ -1,0 +1,209 @@
+// Tests de la app sin conexión a Supabase: funcionamiento, accesibilidad y seguridad del navegador.
+const { test, before, after } = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { startServer, launch, newPage, ROOT } = require("./helpers");
+
+let server, browser;
+before(async () => { server = await startServer(); browser = await launch(); });
+after(async () => { await browser?.close(); server?.srv.close(); });
+
+const open = async (opts) => {
+  const page = await newPage(browser, { offline: true, ...opts });
+  await page.goto(server.url, { waitUntil: "networkidle0" });
+  return page;
+};
+const pressed = (page, id) => page.$eval(id, (e) => e.getAttribute("aria-pressed"));
+
+// ───────── Funcionamiento ─────────
+
+test("carga sin errores y muestra 9 casillas, 5 retos y 5 preguntas", async () => {
+  const page = await open();
+  assert.equal(await page.$$eval(".cell", (c) => c.length), 9);
+  assert.equal(await page.$$eval(".reto", (c) => c.length), 5);
+  assert.equal(await page.$$eval(".q", (c) => c.length), 5);
+  assert.equal(await page.$$eval(".pass", (c) => c.length), 3);
+  assert.deepEqual(page.errors, []);
+});
+
+test("los billetes muestran la tripulación correcta", async () => {
+  const page = await open();
+  const names = await page.$$eval(".pass .name", (n) => n.map((x) => x.textContent.trim()));
+  assert.deepEqual(names, ["PilotoGUTIÉRREZ ADRIÁN", "CopilotoGUTIÉRREZ ANTONIO", "Cabin crewMARTÍN MARI"]);
+  const seats = await page.$$eval(".pass .fields div:nth-child(2)", (n) => n.map((x) => x.textContent.replace("Asiento", "").trim()));
+  assert.deepEqual(seats, ["Piloto al mando", "Segundo al mando", "Jump seat"]);
+});
+
+test("marcar una casilla actualiza el contador, el estado y la pista", async () => {
+  const page = await open();
+  await page.click("#cell-0");
+  assert.equal(await pressed(page, "#cell-0"), "true");
+  assert.deepEqual(await page.$$eval(".stubN", (n) => n.map((x) => x.textContent)), ["1", "1", "1"]);
+  assert.match(await page.$eval("#panelTitle", (e) => e.textContent), /Fuente de Neptuno/);
+  await page.click("#cell-0");
+  assert.equal(await pressed(page, "#cell-0"), "false");
+});
+
+test("tres en raya muestra «¡1 línea!» y las nueve muestran «¡BINGO!»", async () => {
+  const page = await open();
+  for (const i of [0, 1, 2]) await page.click(`#cell-${i}`);
+  assert.equal(await page.$eval("#banner", (e) => e.textContent), "¡1 línea!");
+  for (const i of [3, 4, 5, 6, 7, 8]) await page.click(`#cell-${i}`);
+  assert.match(await page.$eval("#banner", (e) => e.textContent), /BINGO/);
+});
+
+test("el progreso se guarda al recargar", async () => {
+  const page = await open();
+  await page.click("#cell-4");
+  await page.reload({ waitUntil: "networkidle0" });
+  assert.equal(await pressed(page, "#cell-4"), "true");
+});
+
+test("retos: se marcan y desmarcan", async () => {
+  const page = await open();
+  await page.click("#t-retos");
+  await page.click("#reto-0-2");
+  assert.equal(await pressed(page, "#reto-0-2"), "true");
+  await page.click("#reto-0-2");
+  assert.equal(await pressed(page, "#reto-0-2"), "false");
+});
+
+test("preguntas: responder muestra la explicación y no deja cambiar la respuesta", async () => {
+  const page = await open();
+  await page.click("#t-quiz");
+  await page.click("#q0-o1"); // correcta: Lech Wałęsa
+  assert.match(await page.$eval("#why-0", (e) => e.textContent), /^¡Correcto!/);
+  assert.equal(await page.evaluate(() => document.activeElement.id), "why-0", "el foco va a la explicación");
+  await page.click("#q0-o0");
+  assert.match(await page.$eval("#why-0", (e) => e.textContent), /^¡Correcto!/, "la respuesta no cambia");
+  await page.click("#q4-o0"); // incorrecta
+  assert.match(await page.$eval("#why-4", (e) => e.textContent), /^Casi/);
+  assert.equal(await page.$eval("#score", (e) => e.textContent), "1 acierto de 2 respondidas");
+});
+
+test("empezar de cero pide confirmación y borra todo", async () => {
+  const page = await open();
+  await page.click("#cell-1");
+  await page.click("#resetBtn");
+  assert.equal(await page.evaluate(() => document.activeElement.id), "noBtn", "el foco va a Cancelar");
+  await page.click("#noBtn");
+  assert.equal(await pressed(page, "#cell-1"), "true", "cancelar no borra");
+  await page.click("#resetBtn");
+  await page.click("#yesBtn");
+  assert.equal(await pressed(page, "#cell-1"), "false");
+  assert.equal(await page.evaluate(() => document.activeElement.id), "resetBtn");
+});
+
+test("sin código de vuelo muestra el formulario para unirse", async () => {
+  const page = await open();
+  assert.equal(await page.$eval("#join", (e) => e.hidden), false);
+  assert.equal(await page.$eval("#inviteBtn", (e) => e.hidden), true);
+});
+
+// ───────── Accesibilidad ─────────
+
+test("axe-core: sin problemas de accesibilidad (WCAG 2.2 AA) en las tres secciones", async () => {
+  const page = await newPage(browser, { offline: true });
+  await page.setBypassCSP(true); // solo para inyectar axe
+  await page.goto(server.url, { waitUntil: "networkidle0" });
+  await page.addScriptTag({ path: require.resolve("axe-core") });
+  const run = () => page.evaluate(async () => {
+    const r = await axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"] });
+    return r.violations.map((v) => `${v.id} (${v.impact}): ${v.nodes.length} · ${v.nodes[0]?.target}`);
+  });
+  await page.click("#cell-0");
+  for (const tab of ["#t-bingo", "#t-retos", "#t-quiz"]) {
+    await page.click(tab);
+    if (tab === "#t-quiz") await page.click("#q0-o1");
+    assert.deepEqual(await run(), [], `problemas en ${tab}`);
+  }
+});
+
+test("axe-core: también sin problemas en modo oscuro", async () => {
+  const page = await newPage(browser, { offline: true });
+  await page.emulateMediaFeatures([{ name: "prefers-color-scheme", value: "dark" }]);
+  await page.setBypassCSP(true);
+  await page.goto(server.url, { waitUntil: "networkidle0" });
+  await page.addScriptTag({ path: require.resolve("axe-core") });
+  const v = await page.evaluate(async () => (await axe.run(document, { runOnly: ["wcag2aa"] })).violations.map((x) => x.id));
+  assert.deepEqual(v, []);
+});
+
+test("pestañas manejables con las flechas del teclado", async () => {
+  const page = await open();
+  await page.focus("#t-bingo");
+  await page.keyboard.press("ArrowRight");
+  assert.equal(await page.evaluate(() => document.activeElement.id), "t-retos");
+  assert.equal(await page.$eval("#retos", (e) => e.hidden), false);
+  await page.keyboard.press("End");
+  assert.equal(await page.evaluate(() => document.activeElement.id), "t-quiz");
+  await page.keyboard.press("ArrowRight");
+  assert.equal(await page.evaluate(() => document.activeElement.id), "t-bingo", "vuelve al principio");
+});
+
+test("el foco se mantiene en la casilla al marcarla con el teclado", async () => {
+  const page = await open();
+  await page.focus("#cell-3");
+  await page.keyboard.press("Enter");
+  assert.equal(await page.evaluate(() => document.activeElement.id), "cell-3");
+  assert.equal(await pressed(page, "#cell-3"), "true");
+});
+
+test("botones con tamaño táctil suficiente (mínimo 24 px)", async () => {
+  const page = await open();
+  const small = await page.$$eval("button:not([hidden])", (bs) => bs
+    .filter((b) => b.offsetParent !== null)
+    .map((b) => ({ id: b.id || b.textContent.trim().slice(0, 20), r: b.getBoundingClientRect() }))
+    .filter((x) => x.r.width < 24 || x.r.height < 24).map((x) => x.id));
+  assert.deepEqual(small, []);
+});
+
+test("sin scroll horizontal en un móvil de 320 px", async () => {
+  const page = await open();
+  await page.setViewport({ width: 320, height: 700 });
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
+});
+
+// ───────── Seguridad ─────────
+
+test("datos guardados corruptos no rompen la app", async () => {
+  const page = await open();
+  await page.evaluate(() => localStorage.setItem("gdansk-bingo-v2", JSON.stringify({ bingo: [99, "x", -1, 2, 2], retos: ["<img src=x onerror=alert(1)>", "0-1"], quiz: { 0: 7, 1: 0, hack: 1 } })));
+  await page.reload({ waitUntil: "networkidle0" });
+  assert.equal(await pressed(page, "#cell-2"), "true", "conserva los datos válidos");
+  assert.equal(await page.$$eval(".cell.on", (c) => c.length), 1, "descarta los inválidos");
+  assert.equal(await page.$("img[src=x]"), null, "no inyecta HTML");
+  await page.evaluate(() => localStorage.setItem("gdansk-bingo-v2", "{no es json"));
+  await page.reload({ waitUntil: "networkidle0" });
+  assert.equal(await page.$$eval(".cell", (c) => c.length), 9);
+  assert.deepEqual(page.errors, []);
+});
+
+test("la política CSP está activa y bloquea scripts externos", async () => {
+  const page = await open();
+  const blocked = await page.evaluate(() => new Promise((res) => {
+    document.addEventListener("securitypolicyviolation", () => res(true), { once: true });
+    const s = document.createElement("script"); s.src = "https://example.com/x.js"; document.head.append(s);
+    setTimeout(() => res(false), 2000);
+  }));
+  assert.equal(blocked, true);
+});
+
+test("la página no carga nada de terceros (ni Google Fonts)", async () => {
+  const page = await newPage(browser);
+  const external = [];
+  page.on("request", (r) => { const u = new URL(r.url()); if (u.hostname !== "127.0.0.1" && !u.hostname.endsWith("supabase.co")) external.push(u.hostname); });
+  await page.goto(server.url, { waitUntil: "networkidle0" });
+  assert.deepEqual(external, []);
+});
+
+test("el código no usa innerHTML ni eval, y el código de vuelo no está en el repositorio", () => {
+  for (const f of ["app.js", "sync.js", "sw.js"]) {
+    const src = fs.readFileSync(path.join(ROOT, f), "utf8");
+    assert.doesNotMatch(src, /innerHTML|eval\(|new Function/, f);
+  }
+  assert.doesNotMatch(fs.readFileSync(path.join(ROOT, "index.html"), "utf8"), /style="|<script>|onclick=/, "sin estilos ni scripts en línea");
+  const cfg = fs.readFileSync(path.join(ROOT, "config.js"), "utf8");
+  assert.doesNotMatch(cfg, /service_role|sb_secret_/, "config.js solo lleva la clave pública");
+});

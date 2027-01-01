@@ -49,3 +49,24 @@ Leyenda: ✅ arreglado · 🟡 pendiente o aceptado
 - 🟡 Activar **CAPTCHA** para los accesos anónimos si la app se difunde más allá de la familia (Supabase › Authentication › Attack Protection).
 - 🟡 Supabase gratis **pausa el proyecto tras 7 días sin uso**. Hay que abrir la app alguna vez la semana antes del viaje, o reactivarlo desde el panel de Supabase.
 - 🟡 **Fotos:** el almacenamiento y sus reglas ya están en `supabase/setup.sql`, pero la interfaz queda como mejora posterior.
+
+## Segunda revisión (con la sincronización ya funcionando)
+
+| # | Hallazgo | Tipo | Estado | Arreglo |
+|---|---|---|---|---|
+| R1 | El menú fijo de abajo podía tapar el elemento con foco | A11y · WCAG 2.4.11 Foco no oculto | ✅ | `scroll-padding-bottom` del alto del menú |
+| R2 | El aviso flotante se mostraba y ocultaba con `hidden`, y los lectores no siempre lo leían | A11y · 4.1.3 | ✅ | Queda siempre en la página como región en vivo; vacío cuando no hay aviso |
+| R3 | Cada casilla «describía» el título del panel, que cambia | A11y · 1.3.1 | ✅ | Quitado `aria-describedby` |
+| R4 | «Cabin crew» y «Jump seat» se leían con pronunciación española | A11y · 3.1.2 Idioma de las partes | ✅ | `lang="en"` en esas palabras |
+| R5 | Billetes como `<article role="group">` (rol no permitido) | A11y · detectado por axe-core | ✅ | Cambiados a `<div role="group">` |
+| R6 | Billetes, puntos del carrusel y pie fuera de las regiones principales | A11y · detectado por axe-core | ✅ | Dentro de `<main>` y `<footer>` |
+| R7 | La CSP permitía conectar con cualquier proyecto `*.supabase.co` | Seguridad | ✅ | Limitada al proyecto `rlsohacgtnwuedrsywfx` |
+| R8 | El proyecto se creó sin «Grant API access automatically» | Seguridad | ✅ | Permisos mínimos explícitos en `setup.sql` |
+| R9 | Accesos anónimos sin CAPTCHA | Seguridad | 🟡 | Riesgo bajo (solo crea usuarios vacíos). Recomendado si la app se difunde |
+
+## Tests automáticos
+
+En `tests/` (Node + Chrome + axe-core). **24 tests, todos pasan** (1 de enero de 2027).
+
+- `npm test` → 19 tests sin conexión: funcionamiento (bingo, líneas, retos, preguntas, reinicio, guardado), accesibilidad (axe-core WCAG 2.2 AA en claro y oscuro, teclado, foco, tamaño táctil, sin scroll horizontal) y seguridad (datos corruptos, CSP activa, nada de terceros, sin `innerHTML`, `eval` ni claves secretas).
+- `FLIGHT_CODE=… npm run test:sync` → 5 tests contra Supabase: sin unirse no se ve nada, código falso rechazado, escritura directa bloqueada, valores inventados rechazados, no se tocan otros viajes, y dos móviles sincronizados en tiempo real.
