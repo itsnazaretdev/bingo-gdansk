@@ -38,6 +38,14 @@ create table if not exists public.photos (
 );
 create index if not exists photos_trip_idx on public.photos(trip_id, cell);
 
+-- ───────────── Permisos mínimos ─────────────
+-- El proyecto se crea sin "Grant API access to new tables automatically",
+-- así que se conceden a mano solo los permisos que usa la app.
+revoke all on public.trips, public.members, public.progress, public.photos from anon, authenticated;
+grant usage on schema public to authenticated;
+grant select on public.trips, public.members, public.progress, public.photos to authenticated;
+grant insert, delete on public.photos to authenticated;
+
 -- ───────────── Seguridad por filas (RLS) ─────────────
 alter table public.trips    enable row level security;
 alter table public.members  enable row level security;
