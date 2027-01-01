@@ -1,5 +1,5 @@
 // Copia para funcionar sin conexión. Solo guarda archivos de la propia web que respondan bien.
-const CACHE = "bingo-gdn-v15";
+const CACHE = "bingo-gdn-v16";
 const FILES = [
   "./", "index.html", "styles.css", "app.js", "sync.js", "config.js", "vendor/supabase.js",
   "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png", "apple-touch-icon.png",

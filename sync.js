@@ -51,6 +51,25 @@
     return trip;
   }
 
+  // Aplica encima los cambios que aún no han llegado al servidor,
+  // para que nunca desaparezca lo que se acaba de marcar.
+  function overlay(st) {
+    const bingo = new Set(st.bingo), retos = new Set(st.retos);
+    const quizBy = st.quizBy ? JSON.parse(JSON.stringify(st.quizBy)) : undefined;
+    for (const op of outbox) {
+      const a = op.args;
+      if (op.fn === "toggle_bingo") a.p_on ? bingo.add(a.p_cell) : bingo.delete(a.p_cell);
+      else if (op.fn === "toggle_reto") a.p_on ? retos.add(a.p_reto) : retos.delete(a.p_reto);
+      else if (op.fn === "answer_quiz_by" && quizBy) {
+        quizBy[a.p_person] = quizBy[a.p_person] || {};
+        if (!(a.p_q in quizBy[a.p_person])) quizBy[a.p_person][a.p_q] = a.p_opt;
+      } else if (op.fn === "reset_progress") { bingo.clear(); retos.clear(); if (quizBy) for (const k in quizBy) quizBy[k] = {}; }
+    }
+    const out = { bingo: [...bingo], retos: [...retos] };
+    if (quizBy) out.quizBy = quizBy;
+    return out;
+  }
+
   async function fetchProgress() {
     let { data, error } = await sb.from("progress").select("bingo,retos,quiz_by").eq("trip_id", trip).maybeSingle();
     if (error && error.code === "42703") {
@@ -58,13 +77,17 @@
       ({ data, error } = await sb.from("progress").select("bingo,retos").eq("trip_id", trip).maybeSingle());
     }
     if (error) throw error;
-    if (data) handlers.progress({ bingo: data.bingo || [], retos: data.retos || [], quizBy: data.quiz_by || {} });
+    if (data) {
+      const st = { bingo: data.bingo || [], retos: data.retos || [] };
+      if ("quiz_by" in data) st.quizBy = data.quiz_by || {};
+      handlers.progress(overlay(st));
+    }
   }
 
   function subscribe() {
     if (channel) sb.removeChannel(channel);
     channel = sb.channel("trip-" + trip)
-      .on("postgres_changes", { event: "*", schema: "public", table: "progress", filter: "trip_id=eq." + trip }, () => { if (!outbox.length) fetchProgress().catch(() => {}); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "progress", filter: "trip_id=eq." + trip }, () => { fetchProgress().catch(() => {}); })
       .subscribe();
   }
 
@@ -73,17 +96,21 @@
     if (!sb || !trip || flushing) return;
     flushing = true;
     try {
+      const later = [];
       while (outbox.length) {
         const op = outbox[0];
         const { error } = await sb.rpc(op.fn, { p_trip: trip, ...op.args });
         if (error) {
           if (isNetErr(error)) throw error;
-          console.warn("Operación descartada", op, error.message);
+          // Función aún no creada en Supabase: se reintenta en la próxima sincronización
+          if (error.code === "PGRST202" || error.code === "42883") later.push(op);
+          else console.warn("Operación descartada", op, error.message);
         }
         outbox.shift(); saveOutbox();
       }
+      outbox = later.concat(outbox); saveOutbox();
       await fetchProgress();
-      status("ok", "Sincronizado con la tripulación");
+      status("ok", later.length ? "Sincronizado (las respuestas se guardan en este móvil)" : "Sincronizado con la tripulación");
     } catch (e) {
       status(isNetErr(e) ? "offline" : "error", isNetErr(e) ? "Sin conexión. Se enviará al volver la cobertura." : "No se pudo sincronizar. Se reintentará.");
     } finally { flushing = false; }

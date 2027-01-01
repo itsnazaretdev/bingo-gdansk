@@ -388,7 +388,8 @@
   if (window.Sync) {
     Sync.init({
       progress(remote) {
-        S = clean(remote); save();
+        // Si el servidor no trae respuestas por persona, se conservan las del móvil
+        S = clean({ ...remote, quizBy: remote.quizBy === undefined ? S.quizBy : remote.quizBy }); save();
         keepFocus(() => { renderBingo(); renderRetos(); renderQuiz(); });
       },
       status: setSync,

@@ -134,6 +134,29 @@ test("primera vez: Empezar el embarque → ¿Quién eres? → imprime los billet
   assert.equal(await page.$eval("#onbStart", (e) => e.hidden), false, "se puede volver a ver con el botón");
 });
 
+test("la respuesta se queda guardada aunque el servidor no la acepte todavía", async () => {
+  const page = await newPage(browser);
+  await page.evaluateOnNewDocument(() => localStorage.setItem("gdn-me", "adrian"));
+  await page.setRequestInterception(true);
+  // Simula un Supabase sin la columna ni la función de respuestas por persona
+  page.on("request", (r) => {
+    const u = r.url();
+    if (u.includes("/rest/v1/rpc/answer_quiz_by")) return r.respond({ status: 404, contentType: "application/json", body: JSON.stringify({ code: "PGRST202", message: "Could not find the function" }) });
+    if (u.includes("/rest/v1/progress") && u.includes("quiz_by")) return r.respond({ status: 400, contentType: "application/json", body: JSON.stringify({ code: "42703", message: "column progress.quiz_by does not exist" }) });
+    r.continue();
+  });
+  await page.goto(server.url, { waitUntil: "networkidle0" });
+  await page.waitForFunction(() => ["ok", "error", "offline"].includes(document.querySelector("#sync").dataset.state), { timeout: 20000 });
+  await page.click("#t-quiz");
+  await page.click("#q1-o0");
+  await new Promise((r) => setTimeout(r, 3000)); // deja que sincronice
+  assert.ok(await page.$("#why-1"), "la respuesta sigue marcada");
+  await page.reload({ waitUntil: "networkidle0" });
+  await new Promise((r) => setTimeout(r, 3000));
+  await page.click("#t-quiz");
+  assert.ok(await page.$("#why-1"), "y sigue tras recargar");
+});
+
 test("cada tripulante guarda sus propias respuestas", async () => {
   const page = await open();
   await page.click("#t-quiz");
