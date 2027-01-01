@@ -95,6 +95,23 @@
     flush();
   }
 
+  // Comprueba que la sesión guardada sigue siendo miembro del viaje
+  // (por ejemplo, si se borraron los usuarios en Supabase).
+  async function stillMember() {
+    const u = await sb.auth.getUser();
+    if (u.error || !u.data.user) return false;
+    const { data, error } = await sb.from("progress").select("trip_id").eq("trip_id", trip).maybeSingle();
+    if (error) { if (isNetErr(error)) throw error; return false; }
+    return !!data;
+  }
+
+  // Empieza de nuevo: sesión nueva y entrada en el viaje con el código
+  async function rejoin(code) {
+    await sb.auth.signOut({ scope: "local" }).catch(() => {});
+    trip = null; store.del(K_TRIP);
+    if (code) await join(code);
+  }
+
   async function afterJoin() {
     status("syncing", "Sincronizando…");
     subscribe();
@@ -116,7 +133,11 @@
     addEventListener("offline", () => status("offline", "Sin conexión. Se enviará al volver la cobertura."));
     const code = store.get(K_CODE) || CFG.flightCode;
     try {
-      if (trip) { await ensureSession(); await afterJoin(); }
+      if (trip) {
+        await ensureSession();
+        if (!(await stillMember())) { await rejoin(code); }
+        else await afterJoin();
+      }
       else if (code) { await join(code); }
     } catch (e) {
       if (isNetErr(e)) status("offline", "Sin conexión. Se enviará al volver la cobertura.");

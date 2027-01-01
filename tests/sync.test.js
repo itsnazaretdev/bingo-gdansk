@@ -70,3 +70,17 @@ test("dos móviles: lo que marca uno lo ve el otro al momento", { skip }, async 
   await A.waitForFunction((v) => document.querySelector("#cell-8").getAttribute("aria-pressed") === String(v), { timeout: 15000 }, was);
   assert.deepEqual([...A.errors, ...B.errors], []);
 });
+
+test("si la sesión guardada ya no es válida, vuelve a entrar sola", { skip }, async () => {
+  const P = await newPage(browser);
+  const ok = () => P.waitForFunction(() => document.querySelector("#sync").dataset.state === "ok", { timeout: 20000 });
+  await P.goto(server.url, { waitUntil: "networkidle0" });
+  await ok();
+  // Simula un usuario borrado: sesión rota y viaje guardado que ya no le pertenece
+  await P.evaluate(() => {
+    localStorage.setItem("gdn-auth", JSON.stringify({ access_token: "x.y.z", refresh_token: "nope", expires_at: 9999999999, user: { id: "00000000-0000-0000-0000-000000000000" } }));
+  });
+  await P.reload({ waitUntil: "networkidle0" });
+  await ok();
+  assert.equal(await P.$eval("#sync", (e) => e.textContent), "Sincronizado con la tripulación");
+});
