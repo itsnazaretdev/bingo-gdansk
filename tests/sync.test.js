@@ -19,9 +19,20 @@ after(async () => { await browser?.close(); server?.srv.close(); });
 
 const client = () => createClient(URL_, KEY, { auth: { persistSession: false } });
 
-test("un usuario sin unirse no ve ningún viaje ni progreso", { skip }, async () => {
+// Una sola sesión anónima para todas las pruebas de reglas:
+// Supabase limita los accesos anónimos nuevos por hora y conexión.
+let shared;
+async function signedIn() {
+  if (shared) return shared;
   const sb = client();
-  assert.equal((await sb.auth.signInAnonymously()).error, null);
+  const { error } = await sb.auth.signInAnonymously();
+  if (error && error.status === 429) throw new Error("Supabase ha limitado los accesos anónimos (429). Espera una hora y repite.");
+  assert.equal(error, null);
+  return (shared = sb);
+}
+
+test("un usuario sin unirse no ve ningún viaje ni progreso", { skip }, async () => {
+  const sb = await signedIn();
   const trips = await sb.from("trips").select("id");
   const prog = await sb.from("progress").select("*");
   assert.deepEqual(trips.data, []);
@@ -34,13 +45,13 @@ test("sin sesión no se puede llamar a las funciones", { skip }, async () => {
 });
 
 test("un código falso se rechaza", { skip }, async () => {
-  const sb = client(); await sb.auth.signInAnonymously();
+  const sb = await signedIn();
   const { error } = await sb.rpc("join_trip", { p_code: "GDN27-FALSO-0000" });
   assert.match(error.message, /incorrecto/);
 });
 
 test("con el código se entra, y las reglas bloquean lo no permitido", { skip }, async () => {
-  const sb = client(); await sb.auth.signInAnonymously();
+  const sb = await signedIn();
   const { data: trip, error } = await sb.rpc("join_trip", { p_code: CODE.toLowerCase() });
   assert.equal(error, null, "acepta el código en minúsculas");
   assert.equal((await sb.from("trips").select("id")).data.length, 1, "solo ve su viaje");
@@ -55,6 +66,9 @@ test("con el código se entra, y las reglas bloquean lo no permitido", { skip },
 
 test("dos móviles: lo que marca uno lo ve el otro al momento", { skip }, async () => {
   const A = await newPage(browser), B = await newPage(browser);
+  // Cada móvil ya ha elegido tripulante (sin la pantalla de bienvenida)
+  await A.evaluateOnNewDocument(() => localStorage.setItem("gdn-me", "adrian"));
+  await B.evaluateOnNewDocument(() => localStorage.setItem("gdn-me", "mari"));
   const ok = (p) => p.waitForFunction(() => document.querySelector("#sync").dataset.state === "ok", { timeout: 20000 });
   await A.goto(server.url + "#vuelo=" + CODE, { waitUntil: "networkidle0" });
   await ok(A);
@@ -73,6 +87,7 @@ test("dos móviles: lo que marca uno lo ve el otro al momento", { skip }, async 
 
 test("si la sesión guardada ya no es válida, vuelve a entrar sola", { skip }, async () => {
   const P = await newPage(browser);
+  await P.evaluateOnNewDocument(() => localStorage.setItem("gdn-me", "antonio"));
   const ok = () => P.waitForFunction(() => document.querySelector("#sync").dataset.state === "ok", { timeout: 20000 });
   await P.goto(server.url, { waitUntil: "networkidle0" });
   await ok();
