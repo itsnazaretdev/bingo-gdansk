@@ -67,9 +67,9 @@ Leyenda: ✅ arreglado · 🟡 pendiente o aceptado
 
 ## Tests automáticos
 
-En `tests/` (Node + Chrome + axe-core). **29 tests, todos pasan** (1 de enero de 2027).
+En `tests/` (Node + Chrome + axe-core). **31 tests, todos pasan** (1 de enero de 2027).
 
-- `npm test` → 23 tests sin conexión: funcionamiento (bienvenida e impresión de billetes, respuestas por tripulante, respuestas que no se pierden al sincronizar, bingo, líneas, retos, preguntas, reinicio, guardado), accesibilidad (axe-core WCAG 2.2 AA en claro y oscuro, teclado, foco, tamaño táctil, sin scroll horizontal) y seguridad (datos corruptos, CSP activa, nada de terceros, sin `innerHTML`, `eval` ni claves secretas).
+- `npm test` → 25 tests sin conexión: funcionamiento (deslizar para recargar, bienvenida e impresión de billetes, respuestas por tripulante, respuestas que no se pierden al sincronizar, bingo, líneas, retos, preguntas, reinicio, guardado), accesibilidad (axe-core WCAG 2.2 AA en claro y oscuro, teclado, foco, tamaño táctil, sin scroll horizontal) y seguridad (datos corruptos, CSP activa, nada de terceros, sin `innerHTML`, `eval` ni claves secretas).
 - `npm run test:sync` → 6 tests contra Supabase: sin unirse no se ve nada, código falso rechazado, escritura directa bloqueada, valores inventados rechazados, no se tocan otros viajes, dos móviles sincronizados en tiempo real y recuperación si la sesión deja de ser válida.
 
 ## Tercera revisión: tripulante y trivia por persona

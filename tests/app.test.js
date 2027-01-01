@@ -106,6 +106,28 @@ test("no pide código de vuelo, y sin cobertura sigue funcionando", async () => 
   assert.notEqual(await page.$eval("#sync", (e) => e.dataset.state), "ok", "avisa de que no está sincronizado");
 });
 
+test("deslizar hacia abajo desde arriba recarga la app", async () => {
+  const page = await open();
+  await page.evaluate(() => { window.__noReload = true; });
+  await page.touchscreen.touchStart(200, 150);
+  for (let y = 160; y <= 420; y += 20) await page.touchscreen.touchMove(200, y);
+  assert.equal(await page.$eval("#ptrTxt", (e) => e.textContent), "Suelta para recargar");
+  const nav = page.waitForNavigation({ waitUntil: "networkidle0", timeout: 10000 });
+  await page.touchscreen.touchEnd();
+  await nav;
+  assert.equal(await page.evaluate(() => window.__noReload), undefined, "la página se ha recargado");
+});
+
+test("un deslizamiento corto no recarga", async () => {
+  const page = await open();
+  await page.evaluate(() => { window.__marca = 1; });
+  await page.touchscreen.touchStart(200, 150);
+  await page.touchscreen.touchMove(200, 200);
+  await page.touchscreen.touchEnd();
+  await new Promise((r) => setTimeout(r, 800));
+  assert.equal(await page.evaluate(() => window.__marca), 1);
+});
+
 // ───────── Tripulante y bienvenida ─────────
 
 test("primera vez: Empezar el embarque → ¿Quién eres? → imprime los billetes", async () => {

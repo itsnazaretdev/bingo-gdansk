@@ -353,14 +353,48 @@
   })();
 
   // ───── Recargar app ─────
-  $("#reloadBtn").addEventListener("click", async () => {
+  async function reloadApp() {
     $("#reloadBtn").textContent = "Recargando…";
     try {
       if ("caches" in window) for (const k of await caches.keys()) await caches.delete(k);
       if (navigator.serviceWorker) for (const r of await navigator.serviceWorker.getRegistrations()) await r.update();
     } catch (e) {}
     location.reload();
-  });
+  }
+  $("#reloadBtn").addEventListener("click", reloadApp);
+
+  // ───── Deslizar hacia abajo para recargar (como en las apps) ─────
+  (function () {
+    const ptr = $("#ptr"), txt = $("#ptrTxt"), LIMIT = 80;
+    let y0 = null, x0 = 0, pull = 0, busy = false;
+    const set = (px) => {
+      pull = px;
+      ptr.style.setProperty("--pull", Math.min(px, LIMIT + 20) + "px");
+      ptr.style.setProperty("--ptr-o", px > 10 ? 1 : 0);
+      ptr.classList.toggle("ready", px >= LIMIT);
+      txt.textContent = px >= LIMIT ? "Suelta para recargar" : "Desliza para recargar";
+    };
+    addEventListener("touchstart", (e) => {
+      if (busy || !onb.hidden || scrollY > 0 || e.touches.length !== 1) { y0 = null; return; }
+      y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; ptr.classList.add("dragging");
+    }, { passive: true });
+    addEventListener("touchmove", (e) => {
+      if (y0 === null) return;
+      const dy = e.touches[0].clientY - y0, dx = Math.abs(e.touches[0].clientX - x0);
+      if (dy <= 0 || dx > dy || scrollY > 0) { set(0); return; }
+      if (e.cancelable) e.preventDefault();
+      set(dy * 0.5);
+    }, { passive: false });
+    addEventListener("touchend", () => {
+      if (y0 === null) return;
+      y0 = null; ptr.classList.remove("dragging");
+      if (pull >= LIMIT) {
+        busy = true; ptr.classList.add("loading"); txt.textContent = "Recargando…";
+        ptr.style.setProperty("--pull", "80px");
+        reloadApp();
+      } else set(0);
+    });
+  })();
 
   // ───── Tripulación (Supabase) ─────
   function setSync(state, text) { const s = $("#sync"); s.dataset.state = state; s.textContent = text; }
