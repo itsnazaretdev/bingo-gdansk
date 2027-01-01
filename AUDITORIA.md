@@ -1,0 +1,51 @@
+# Auditoría de accesibilidad y seguridad — Bingo Gdańsk
+
+Fecha: 1 de enero de 2027. Revisión de todo el código de la app (HTML, CSS, JS y service worker) y de la configuración de GitHub Pages.
+
+Leyenda: ✅ arreglado · 🟡 pendiente o aceptado
+
+## Accesibilidad (WCAG 2.2, nivel AA)
+
+| # | Problema | Criterio WCAG | Estado | Cómo se arregló |
+|---|---|---|---|---|
+| A1 | Al marcar una casilla, un reto o una respuesta se perdía el foco del teclado y del lector de pantalla | 2.4.3 Orden del foco | ✅ | Tras redibujar, el foco vuelve al mismo botón. En preguntas salta a la explicación de la respuesta |
+| A2 | «¡Línea!», «¡BINGO!», la pista y el marcador no se anunciaban | 4.1.3 Mensajes de estado | ✅ | `role="status"` y `aria-live="polite"` en aviso, panel de pista, marcador y estado de sincronización |
+| A3 | Letra de 10 px en el billete | 1.4.4 Cambio de tamaño del texto (buena práctica para mayores) | ✅ | Mínimo de 12–13 px en todas las etiquetas |
+| A4 | Puntos del carrusel de 8 px, imposibles de pulsar | 2.5.8 Tamaño del objetivo | ✅ | Zona táctil de 32 px. El resto de botones tiene 44–56 px |
+| A5 | Marco de foco amarillo sobre fondo claro (1,5:1) | 1.4.11 Contraste no textual | ✅ | Token `--focus`: azul marino en modo claro y amarillo en oscuro (más de 3:1) |
+| A6 | La página no tenía título principal | 1.3.1 Información y relaciones | ✅ | `<h1>Gdańsk</h1>` y un `h2` oculto en cada sección |
+| A7 | Pestañas sin conexión con su contenido y sin manejo por flechas | 4.1.2 Nombre, función, valor | ✅ | `aria-controls`, `role="tabpanel"`, foco itinerante y flechas, Inicio y Fin |
+| A8 | Carrusel de billetes inaccesible con teclado | 2.1.1 Teclado | ✅ | Región enfocable con flechas izquierda y derecha, y nombre de cada billete |
+| A9 | «Empezar de cero» no movía el foco a la confirmación | 2.4.3 Orden del foco | ✅ | El foco va a «Cancelar» y luego vuelve al botón |
+| A10 | Preguntas ya respondidas con `disabled` (se salían del orden del teclado) | 4.1.2 | ✅ | `aria-disabled` y etiquetas «(correcta)» y «(tu respuesta)» |
+| A11 | Sin regiones principales | 1.3.1 | ✅ | `header`, `main`, `nav` y `footer` |
+| A12 | Emojis del menú leídos en voz alta | 1.1.1 Contenido no textual | ✅ | `aria-hidden` en los emojis; se lee solo el texto |
+| A13 | Formulario de código de vuelo | 3.3.1 y 3.3.2 Identificación de errores, etiquetas | ✅ | `label`, `aria-invalid`, error con `role="alert"` |
+| — | Se respeta «reducir movimiento», idioma `es`, texto alternativo en la portada y contraste AA en claro y oscuro | | ✅ | Ya estaba bien |
+
+## Seguridad y privacidad
+
+| # | Problema | Riesgo | Estado | Cómo se arregló |
+|---|---|---|---|---|
+| S1 | Nombres completos de la familia públicos en la web y en GitHub | Medio | 🟡 Aceptado | La familia decidió dejarlos |
+| S2 | Google Fonts mandaba la IP de cada visitante a Google (RGPD) | Medio | ✅ | Fuentes alojadas en `fonts/`; ya no se conecta a Google |
+| S3 | Sin política de seguridad de contenidos | Bajo | ✅ | CSP con `<meta>`: solo scripts, estilos y fuentes propios; conexiones solo a Supabase; sin `unsafe-inline` ni `eval`. Todo el JS y el CSS van en archivos aparte |
+| S4 | Los datos guardados no se validaban al cargar | Bajo | ✅ | `clean()` valida lo que llega del móvil y del servidor (tipos y rangos) |
+| S5 | El service worker guardaba también errores y peticiones externas | Bajo | ✅ | Solo guarda respuestas correctas de la propia web |
+| S6 | HTML insertado con `innerHTML` | Bajo | ✅ | Se crean los elementos con `textContent`; no queda ningún `innerHTML` con datos |
+| S7 | Librerías de terceros | Bajo | ✅ | `supabase-js` 2.45.4 alojada en `vendor/`, con versión fija |
+
+## Sincronización (Supabase)
+
+- **Acceso:** cada móvil entra sin registrarse (usuario anónimo de Supabase). Para ver o cambiar los datos hay que **unirse al viaje con el código de vuelo**.
+- **El código no se guarda:** en la base de datos solo está su huella SHA-256, y el código no está en el repositorio.
+- **Seguridad por filas (RLS):** solo los miembros del viaje leen su progreso. No se pueden listar otros viajes.
+- **Cambios solo con funciones:** el progreso se modifica únicamente con funciones que comprueban que eres miembro y validan los valores (casilla 0–8, reto 0–4, respuesta 0–2). No hay escritura directa en las tablas.
+- **Límites de tamaño:** las tablas no admiten más de 9 casillas, 5 retos ni un JSON grande, así que no se pueden usar como almacén de otras cosas.
+- **La clave pública de `config.js` se puede ver:** es la clave anónima de Supabase y está pensada para ir en el navegador. La protección la ponen las reglas anteriores.
+
+### Pendiente o recomendado
+
+- 🟡 Activar **CAPTCHA** para los accesos anónimos si la app se difunde más allá de la familia (Supabase › Authentication › Attack Protection).
+- 🟡 Supabase gratis **pausa el proyecto tras 7 días sin uso**. Hay que abrir la app alguna vez la semana antes del viaje, o reactivarlo desde el panel de Supabase.
+- 🟡 **Fotos:** el almacenamiento y sus reglas ya están en `supabase/setup.sql`, pero la interfaz queda como mejora posterior.

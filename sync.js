@@ -1,0 +1,138 @@
+/* Sincronización con Supabase: progreso compartido entre la tripulación.
+   Si no hay configuración o código de vuelo, la app funciona solo en local. */
+(function () {
+  "use strict";
+  const CFG = window.GDN_CONFIG || {};
+  const enabled = !!(CFG.supabaseUrl && CFG.supabaseKey && window.supabase);
+  const K_CODE = "gdn-flight-code", K_TRIP = "gdn-trip-id", K_OUT = "gdn-outbox";
+
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+    del(k) { try { localStorage.removeItem(k); } catch (e) {} },
+  };
+
+  let sb = null, trip = store.get(K_TRIP), channel = null;
+  let handlers = { progress() {}, status() {} };
+  let outbox = [];
+  try { outbox = JSON.parse(store.get(K_OUT) || "[]"); if (!Array.isArray(outbox)) outbox = []; } catch (e) { outbox = []; }
+  const saveOutbox = () => store.set(K_OUT, JSON.stringify(outbox.slice(-200)));
+
+  function status(state, text) { handlers.status(state, text); }
+  const isNetErr = (e) => !navigator.onLine || /fetch|network|Failed to fetch|Load failed/i.test(String(e && (e.message || e)));
+
+  function takeCodeFromUrl() {
+    const m = location.hash.match(/^#vuelo=([A-Za-z0-9-]{6,40})$/);
+    if (m) {
+      store.set(K_CODE, m[1].toUpperCase());
+      history.replaceState(null, "", location.pathname + location.search);
+    }
+  }
+
+  async function ensureSession() {
+    const { data } = await sb.auth.getSession();
+    if (data.session) return data.session;
+    const r = await sb.auth.signInAnonymously();
+    if (r.error) throw r.error;
+    return r.data.session;
+  }
+
+  async function join(code) {
+    code = String(code || "").trim().toUpperCase();
+    if (!/^[A-Z0-9-]{6,40}$/.test(code)) throw new Error("El código tiene letras, números y guiones.");
+    await ensureSession();
+    const { data, error } = await sb.rpc("join_trip", { p_code: code });
+    if (error) {
+      if (error.code === "P0002" || /incorrecto/i.test(error.message)) throw new Error("Ese código de vuelo no existe. Revisa que esté bien escrito.");
+      throw error;
+    }
+    trip = data; store.set(K_TRIP, trip); store.set(K_CODE, code);
+    await afterJoin();
+    return trip;
+  }
+
+  async function fetchProgress() {
+    const { data, error } = await sb.from("progress").select("bingo,retos,quiz").eq("trip_id", trip).maybeSingle();
+    if (error) throw error;
+    if (data) handlers.progress({ bingo: data.bingo || [], retos: data.retos || [], quiz: data.quiz || {} });
+  }
+
+  function subscribe() {
+    if (channel) sb.removeChannel(channel);
+    channel = sb.channel("trip-" + trip)
+      .on("postgres_changes", { event: "*", schema: "public", table: "progress", filter: "trip_id=eq." + trip }, () => { if (!outbox.length) fetchProgress().catch(() => {}); })
+      .subscribe();
+  }
+
+  let flushing = false;
+  async function flush() {
+    if (!sb || !trip || flushing) return;
+    flushing = true;
+    try {
+      while (outbox.length) {
+        const op = outbox[0];
+        const { error } = await sb.rpc(op.fn, { p_trip: trip, ...op.args });
+        if (error) {
+          if (isNetErr(error)) throw error;
+          console.warn("Operación descartada", op, error.message);
+        }
+        outbox.shift(); saveOutbox();
+      }
+      await fetchProgress();
+      status("ok", "Sincronizado con la tripulación");
+    } catch (e) {
+      status(isNetErr(e) ? "offline" : "error", isNetErr(e) ? "Sin conexión. Se enviará al volver la cobertura." : "No se pudo sincronizar. Se reintentará.");
+    } finally { flushing = false; }
+  }
+
+  function queue(fn, args) {
+    if (!enabled || !trip) return;
+    // Deja solo la última operación sobre el mismo elemento
+    const key = fn + JSON.stringify(Object.values(args).slice(0, 1));
+    outbox = outbox.filter((o) => o.fn + JSON.stringify(Object.values(o.args).slice(0, 1)) !== key || fn === "reset_progress");
+    if (fn === "reset_progress") outbox = [];
+    outbox.push({ fn, args }); saveOutbox();
+    flush();
+  }
+
+  async function afterJoin() {
+    status("syncing", "Sincronizando…");
+    subscribe();
+    await flush();
+  }
+
+  async function init(h) {
+    handlers = { ...handlers, ...h };
+    if (!enabled) { status("local", "Guardado solo en este móvil"); return { enabled: false, joined: false }; }
+    sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey, {
+      auth: { persistSession: true, autoRefreshToken: true, storageKey: "gdn-auth" },
+    });
+    takeCodeFromUrl();
+    addEventListener("online", () => flush());
+    addEventListener("offline", () => status("offline", "Sin conexión. Se enviará al volver la cobertura."));
+    const code = store.get(K_CODE);
+    try {
+      if (trip) { await ensureSession(); await afterJoin(); }
+      else if (code) { await join(code); }
+    } catch (e) {
+      if (isNetErr(e)) status("offline", "Sin conexión. Se enviará al volver la cobertura.");
+      else { status("error", "No se pudo entrar en el vuelo."); if (!trip) store.del(K_CODE); }
+    }
+    return { enabled: true, joined: !!trip };
+  }
+
+  function inviteLink() {
+    const code = store.get(K_CODE);
+    return code ? location.origin + location.pathname + "#vuelo=" + encodeURIComponent(code) : "";
+  }
+
+  window.Sync = {
+    get enabled() { return enabled; },
+    get joined() { return !!trip; },
+    init, join, inviteLink,
+    toggleBingo: (cell, on) => queue("toggle_bingo", { p_cell: cell, p_on: on }),
+    toggleReto: (id, on) => queue("toggle_reto", { p_reto: id, p_on: on }),
+    answer: (q, opt) => queue("answer_quiz", { p_q: q, p_opt: opt }),
+    reset: () => queue("reset_progress", {}),
+  };
+})();
