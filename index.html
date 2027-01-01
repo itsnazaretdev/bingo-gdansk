@@ -155,6 +155,13 @@ section{display:flex;flex-direction:column;gap:14px}
 
 
 <div class="wrap">
+  <div class="install" id="install" hidden>
+    <img src="icon-192.png" alt="" width="48" height="48">
+    <div class="install-txt"><b>Instala la app</b><span id="installMsg">Tenla en la pantalla de inicio, como una app más.</span></div>
+    <button class="install-btn" id="installBtn" hidden>Instalar</button>
+    <button class="install-x" id="installX" aria-label="Cerrar aviso">✕</button>
+  </div>
+
   <figure class="hero">
     <img src="img/ciudad.jpg" alt="Calle Długi Targ en Gdańsk, con sus casas de colores" width="1400" height="933">
     <figcaption><span>De Málaga a</span>Gdańsk</figcaption>
@@ -249,13 +256,6 @@ section{display:flex;flex-direction:column;gap:14px}
     <button role="tab" id="t-quiz" aria-selected="false" data-tab="quiz"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg></i>Preguntas</button>
   </nav>
 
-  <div class="install" id="install" hidden>
-    <img src="icon-192.png" alt="" width="48" height="48">
-    <div class="install-txt"><b>Instala la app</b><span id="installMsg">Tenla en la pantalla de inicio, como una app más.</span></div>
-    <button class="install-btn" id="installBtn" hidden>Instalar</button>
-    <button class="install-x" id="installX" aria-label="Cerrar aviso">✕</button>
-  </div>
-
   <section id="bingo">
     <p class="intro">Toca una casilla cuando la hayáis hecho. Tres en raya es línea. Las nueve, ¡BINGO!</p>
     <div class="banner" id="banner"></div>
@@ -274,7 +274,10 @@ section{display:flex;flex-direction:column;gap:14px}
     <div id="qList" style="display:flex;flex-direction:column;gap:12px"></div>
   </section>
 
-  <div id="resetArea" style="display:flex;justify-content:center"></div>
+  <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap">
+    <button class="reset" id="reloadBtn">Recargar app</button>
+    <div id="resetArea"></div>
+  </div>
   <footer class="credits">Fotos de Wikimedia Commons. <a href="https://commons.wikimedia.org/wiki/File:Gda%C5%84sk,_D%C5%82ugi_Targ_(HB1).jpg" target="_blank" rel="noopener">Długi Targ</a>: Henryk Bielamowicz (CC BY-SA 4.0) · <a href="https://commons.wikimedia.org/wiki/File:Monumento_Neptuno,_Gdansk,_Polonia,_2013-05-20,_DD_01.jpg" target="_blank" rel="noopener">Neptuno</a>: Diego Delso (CC BY-SA 3.0) · <a href="https://commons.wikimedia.org/wiki/File:2025-04_Gda%C5%84sk_Brama_%C5%BBuraw_(4).jpg" target="_blank" rel="noopener">Żuraw</a>: Marek Mróz (CC BY-SA 4.0) · <a href="https://commons.wikimedia.org/wiki/File:Gda%C5%84sk_view_14.jpg" target="_blank" rel="noopener">Mariacka</a>: Sirleonidas (CC BY-SA 4.0) · <a href="https://commons.wikimedia.org/wiki/File:Pierogi_z_mas%C5%82em_-_2023.03.31.jpg" target="_blank" rel="noopener">Pierogi</a>: Aw58 (CC BY-SA 4.0) · <a href="https://commons.wikimedia.org/wiki/File:Zesp%C3%B3%C5%82_Zamku_Krzy%C5%BCackiego_MALBORK_01.jpg" target="_blank" rel="noopener">Malbork</a>: Gregy (CC BY-SA 3.0 pl) · <a href="https://commons.wikimedia.org/wiki/File:Ryanair,_EI-DYZ,_Boeing_737-8AS_(49585974527).jpg" target="_blank" rel="noopener">Avión</a>: Anna Zvereva from Tallinn, Estonia (CC BY-SA 2.0) · <a href="https://commons.wikimedia.org/wiki/File:Polski_Fiat_126p_rocznik_1973.jpg" target="_blank" rel="noopener">Fiat 126p</a>: P-szat (Public domain) · <a href="https://commons.wikimedia.org/wiki/File:Wiezyca_Jezioro_Ostrzyckie.jpg" target="_blank" rel="noopener">Lago Ostrzyckie</a>: kkic (CC BY-SA 3.0) · <a href="https://commons.wikimedia.org/wiki/File:Muelle_de_Sopot,_Polonia,_2013-05-22,_DD_21.jpg" target="_blank" rel="noopener">Muelle de Sopot</a>: Diego Delso (CC BY-SA 3.0)</footer>
 </div>
 
@@ -433,19 +436,29 @@ renderAll(); renderReset(false);
 (function(){
   const box=$("#install"), btn=$("#installBtn"), msg=$("#installMsg");
   const standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
-  let closed=false; try{closed=localStorage.getItem("gdn-install-x")==="1";}catch(e){}
-  if(standalone||closed) return;
+  let seen=false; try{seen=localStorage.getItem("gdn-install-seen")==="1";}catch(e){}
+  if(standalone||seen) return;
+  const markSeen=()=>{try{localStorage.setItem("gdn-install-seen","1");}catch(e){}};
   const ua=navigator.userAgent, ios=/iphone|ipad|ipod/i.test(ua)||(ua.includes("Mac")&&"ontouchend" in document);
   if(ios){
     msg.innerHTML='Toca <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg> Compartir y luego «Añadir a pantalla de inicio».';
-    box.hidden=false;
+    box.hidden=false; markSeen();
   }
   let evt=null;
-  addEventListener("beforeinstallprompt",e=>{e.preventDefault();evt=e;btn.hidden=false;box.hidden=false;});
+  addEventListener("beforeinstallprompt",e=>{e.preventDefault();evt=e;btn.hidden=false;box.hidden=false;markSeen();});
   btn.onclick=async()=>{if(!evt)return;evt.prompt();const r=await evt.userChoice;evt=null;if(r.outcome==="accepted")box.hidden=true;};
   addEventListener("appinstalled",()=>{box.hidden=true;});
-  $("#installX").onclick=()=>{box.hidden=true;try{localStorage.setItem("gdn-install-x","1");}catch(e){}};
+  $("#installX").onclick=()=>{box.hidden=true;markSeen();};
 })();
+// Recargar app con la última versión
+$("#reloadBtn").onclick=async()=>{
+  $("#reloadBtn").textContent="Recargando…";
+  try{
+    if("caches" in window){for(const k of await caches.keys()) await caches.delete(k);}
+    if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations()) await r.update();}
+  }catch(e){}
+  location.reload();
+};
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));}
 </script>
 
