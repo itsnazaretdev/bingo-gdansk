@@ -179,6 +179,32 @@ test("la respuesta se queda guardada aunque el servidor no la acepte todavía", 
   assert.ok(await page.$("#why-1"), "y sigue tras recargar");
 });
 
+test("cada tripulante tiene sus propias preguntas", async () => {
+  const page = await open();
+  await page.click("#t-quiz");
+  const first = () => page.$eval("#qh-0", (e) => e.textContent);
+  assert.match(await first(), /aeropuerto/, "Adrián: aviones");
+  assert.match(await page.$eval("#quizIntro", (e) => e.textContent), /Adrián/);
+  for (const [p, re] of [["mari", /Malbork/], ["antonio", /aeropuerto/]]) {
+    await page.click("#changeMe");
+    await page.click(`.who button[data-p="${p}"]`);
+    await page.waitForSelector("#onbGo:not([hidden])", { timeout: 15000 });
+    await page.click("#onbGo");
+    assert.match(await first(), re, p);
+  }
+});
+
+test("las respuestas de antes del cambio de preguntas se descartan", async () => {
+  const page = await open();
+  await page.evaluate(() => localStorage.setItem("gdansk-bingo-v2", JSON.stringify({ bingo: [1], retos: [], quizBy: { adrian: { 0: 1 }, antonio: { 2: 0 } } })));
+  await page.reload({ waitUntil: "networkidle0" });
+  await page.click("#t-quiz");
+  assert.equal(await page.$("#why-0"), null, "Adrián: sin respuestas antiguas");
+  const st = await page.evaluate(() => JSON.parse(localStorage.getItem("gdansk-bingo-v2")).quizBy.antonio);
+  assert.deepEqual(st, { 2: 0 }, "Antonio conserva las suyas");
+  assert.equal(await page.$eval("#cell-1", (e) => e.getAttribute("aria-pressed")), "true", "el bingo se conserva");
+});
+
 test("cada tripulante guarda sus propias respuestas", async () => {
   const page = await open();
   await page.click("#t-quiz");
@@ -264,6 +290,19 @@ test("botones con tamaño táctil suficiente (mínimo 24 px)", async () => {
   assert.deepEqual(small, []);
 });
 
+test("cada billete se ve entero al deslizar, también el último", async () => {
+  const page = await open();
+  for (const i of [0, 1, 2]) {
+    await page.click(`#pd-${i}`);
+    await new Promise((r) => setTimeout(r, 700));
+    const ok = await page.$eval("#passes", (ps, i) => {
+      const c = ps.getBoundingClientRect(), p = ps.children[i].getBoundingClientRect();
+      return p.left >= c.left - 1 && p.right <= c.right + 1;
+    }, i);
+    assert.equal(ok, true, `billete ${i + 1} entero`);
+  }
+});
+
 test("sin scroll horizontal en un móvil de 320 px", async () => {
   const page = await open();
   await page.setViewport({ width: 320, height: 700 });
@@ -286,7 +325,7 @@ test("el menú de abajo se queda pegado abajo al hacer scroll", async () => {
 
 test("datos guardados corruptos no rompen la app", async () => {
   const page = await open();
-  await page.evaluate(() => localStorage.setItem("gdansk-bingo-v2", JSON.stringify({ bingo: [99, "x", -1, 2, 2], retos: ["<img src=x onerror=alert(1)>", "0-1"], quiz: { 0: 7, 1: 0, hack: 1 } })));
+  await page.evaluate(() => localStorage.setItem("gdansk-bingo-v2", JSON.stringify({ qv: 2, bingo: [99, "x", -1, 2, 2], retos: ["<img src=x onerror=alert(1)>", "0-1"], quizBy: { adrian: { 0: 7, hack: 1 }, intruso: { 0: 1 } } })));
   await page.reload({ waitUntil: "networkidle0" });
   assert.equal(await pressed(page, "#cell-2"), "true", "conserva los datos válidos");
   assert.equal(await page.$$eval(".cell.on", (c) => c.length), 1, "descarta los inválidos");

@@ -22,13 +22,32 @@
     ["Pedir la cuenta en polaco: «Poproszę rachunek»", "Se dice «po-PRO-she ra-JU-nek». Al irse: «Dziękuję, do widzenia» (yen-KU-ye, do vi-DZE-ña), gracias y adiós."],
   ];
 
-  const QUIZ = [
-    ["¿Cómo se llama el aeropuerto de Gdańsk?", ["Chopin", "Lech Wałęsa", "Juan Pablo II"], 1, "Lech Wałęsa, el electricista del astillero que llegó a presidente de Polonia y ganó el Nobel de la Paz."],
-    ["El barrio de Zaspa está construido encima de…", ["Un antiguo aeropuerto", "Un lago", "Un puerto"], 0, "Era el aeropuerto antiguo de la ciudad. Una calle sigue el trazado de la vieja pista."],
-    ["¿Dónde empezó la Segunda Guerra Mundial?", ["En Westerplatte, en Gdańsk", "En Varsovia", "En Berlín"], 0, "El 1 de septiembre de 1939, en la península de Westerplatte."],
-    ["¿Qué es el ámbar?", ["Una piedra volcánica", "Resina fósil de árboles", "Cristal"], 1, "Resina de pinos de hace unos 40 millones de años. A veces tiene insectos dentro."],
-    ["Los enanitos de bronce por las calles son de…", ["Gdańsk", "Wrocław", "Cracovia"], 1, "¡Trampa! Son de Wrocław. En Gdańsk abundan los leones del escudo."],
-  ];
+  // Preguntas distintas para cada tripulante: [pregunta, opciones, correcta, explicación]
+  const QUIZZES = {
+    adrian: [
+      ["¿Cómo se llama el aeropuerto de Gdańsk?", ["Chopin", "Lech Wałęsa", "Juan Pablo II"], 1, "Lech Wałęsa, el electricista del astillero que llegó a presidente de Polonia y ganó el Nobel de la Paz. Chopin es el de Varsovia y Juan Pablo II, el de Cracovia."],
+      ["El barrio de Zaspa está construido encima de…", ["Un antiguo aeropuerto", "Un lago", "Un puerto"], 0, "Era el aeropuerto de la ciudad antes de la guerra. Una calle sigue el trazado de la vieja pista y los bloques tienen murales gigantes."],
+      ["¿Cuál es el código IATA del aeropuerto de Gdańsk?", ["GDA", "GDK", "GDN"], 2, "GDN. El de Málaga es AGP. Tú ya lo sabías, capitán."],
+      ["¿Qué apodo tiene el Fiat 126p en Polonia?", ["Żaba (la rana)", "Maluch (el pequeñajo)", "Rakieta (el cohete)"], 1, "«Maluch». Se fabricaron millones en Polonia y fue el coche de casi todas las familias en los años 70 y 80."],
+      ["¿Qué coche polaco se llama como un baile tradicional?", ["Syrena", "Polonez", "Warszawa"], 1, "El FSO Polonez, por la polonesa, un baile de salón polaco. Se fabricó entre 1978 y 2002."],
+    ],
+    antonio: [ // las de siempre (tiene respuestas guardadas)
+      ["¿Cómo se llama el aeropuerto de Gdańsk?", ["Chopin", "Lech Wałęsa", "Juan Pablo II"], 1, "Lech Wałęsa, el electricista del astillero que llegó a presidente de Polonia y ganó el Nobel de la Paz."],
+      ["El barrio de Zaspa está construido encima de…", ["Un antiguo aeropuerto", "Un lago", "Un puerto"], 0, "Era el aeropuerto antiguo de la ciudad. Una calle sigue el trazado de la vieja pista."],
+      ["¿Dónde empezó la Segunda Guerra Mundial?", ["En Westerplatte, en Gdańsk", "En Varsovia", "En Berlín"], 0, "El 1 de septiembre de 1939, en la península de Westerplatte."],
+      ["¿Qué es el ámbar?", ["Una piedra volcánica", "Resina fósil de árboles", "Cristal"], 1, "Resina de pinos de hace unos 40 millones de años. A veces tiene insectos dentro."],
+      ["Los enanitos de bronce por las calles son de…", ["Gdańsk", "Wrocław", "Cracovia"], 1, "¡Trampa! Son de Wrocław. En Gdańsk abundan los leones del escudo."],
+    ],
+    mari: [
+      ["¿Quién construyó el castillo de Malbork?", ["Los vikingos", "Los Caballeros Teutónicos", "Los romanos"], 1, "Los Caballeros Teutónicos, en el siglo XIII. Es el castillo más grande del mundo por superficie."],
+      ["¿Qué es el ámbar?", ["Una piedra volcánica", "Cristal coloreado", "Resina fósil de árboles"], 2, "Resina de pinos de hace unos 40 millones de años. A veces tiene insectos atrapados dentro."],
+      ["¿De qué están rellenos los pierogi «ruskie»?", ["De carne", "De queso y patata", "De col"], 1, "De queso fresco y patata, a veces con cebolla frita por encima. Son los más populares."],
+      ["¿Cómo se llama la región de lagos y bosques cerca de Gdańsk?", ["Casubia (Kaszuby)", "Mazuria", "Silesia"], 0, "Casubia. Tiene su propio idioma, el casubio, y en Szymbark hay una casa construida boca abajo."],
+      ["¿Cuánto mide más o menos el muelle de Sopot?", ["100 metros", "500 metros", "2 kilómetros"], 1, "Unos 511 metros. Es el muelle de madera más largo de Europa."],
+    ],
+  };
+  const QUIZ = QUIZZES.adrian; // mismo tamaño para todos (5 preguntas, 3 opciones)
+  const quizOf = (p) => QUIZZES[p] || QUIZ;
 
   const CREW = {
     adrian: { name: "Adrián", role: "Capitán" },
@@ -40,6 +59,7 @@
   try { ME = localStorage.getItem(K_ME); } catch (e) {}
   if (!CREW[ME]) ME = null;
 
+  const QV = 2; // versión de las preguntas
   const LINES = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
   const KEY = "gdansk-bingo-v2";
   const $ = (s) => document.querySelector(s);
@@ -72,10 +92,15 @@
         if (Number.isInteger(q) && q >= 0 && q < QUIZ.length && Number.isInteger(v) && v >= 0 && v < QUIZ[q][1].length) quizBy[p][q] = v;
       }
     }
-    return { bingo, retos, quizBy };
+    return { bingo, retos, quizBy, qv: QV };
   }
   let S = clean(null);
-  try { S = clean(JSON.parse(localStorage.getItem(KEY) || "null")); } catch (e) {}
+  try {
+    const raw = JSON.parse(localStorage.getItem(KEY) || "null");
+    // Preguntas cambiadas para Adrián y Mari: sus respuestas antiguas fuera (Antonio conserva las suyas)
+    if (raw && raw.qv !== QV && raw.quizBy) raw.quizBy = { antonio: raw.quizBy.antonio };
+    S = clean(raw);
+  } catch (e) {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 
   // Vuelve a poner el foco en el mismo elemento tras redibujar
@@ -201,11 +226,13 @@
     const root = $("#qList"); root.replaceChildren();
     let ok = 0, answered = 0;
     const mine = (ME && S.quizBy[ME]) || {};
-    QUIZ.forEach((q, qi) => {
+    const QS = quizOf(ME);
+    $("#quizIntro").textContent = ME ? `Cinco preguntas solo para ti, ${CREW[ME].name}.` : "Cinco preguntas sobre Gdańsk.";
+    QS.forEach((q, qi) => {
       const a = mine[qi], has = a !== undefined;
       if (has) { answered++; if (a === q[2]) ok++; }
       const card = el("div", { class: "q", role: "group", "aria-labelledby": "qh-" + qi },
-        el("div", { class: "n", text: `Pregunta ${qi + 1} de ${QUIZ.length}` }),
+        el("div", { class: "n", text: `Pregunta ${qi + 1} de ${QS.length}` }),
         el("h3", { id: "qh-" + qi, text: q[0] })
       );
       const opts = el("div", { class: "opts" });

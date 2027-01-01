@@ -35,7 +35,7 @@ Bingo, retos y preguntas para el viaje de la tripulación Gutiérrez–Martín d
 ```bash
 cd tests
 npm install
-npm test                                   # 26 tests sin conexión
+npm test                                   # 29 tests sin conexión
 npm run test:sync                          # 6 tests contra Supabase
 ```
 

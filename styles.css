@@ -50,10 +50,9 @@ button{cursor:pointer}
 .hero h1{font-weight:800;font-size:clamp(1.3rem,5.5vw,1.8rem);line-height:1}
 
 /* Tarjetas de embarque */
-.passes{display:grid;grid-auto-flow:column;grid-auto-columns:92%;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:4px 2px 10px;margin:-4px -2px -10px}
+.passes{display:grid;grid-auto-flow:column;grid-auto-columns:100%;gap:12px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;padding:4px 0 12px;margin:-4px 0 -12px;overscroll-behavior-x:contain}
 .passes::-webkit-scrollbar{display:none}
-@media (min-width:640px){.passes{grid-auto-columns:80%}}
-.pass{scroll-snap-align:center;background:var(--paper);border-radius:16px;display:grid;grid-template-columns:1fr auto;grid-template-areas:"top top" "main stub";overflow:hidden;border:1px solid var(--line);box-shadow:0 4px 14px rgba(7,53,144,.12)}
+.pass{scroll-snap-align:start;scroll-snap-stop:always;min-width:0;background:var(--paper);border-radius:16px;display:grid;grid-template-columns:1fr auto;grid-template-areas:"top top" "main stub";overflow:hidden;border:1px solid var(--line);box-shadow:0 4px 14px rgba(7,53,144,.12)}
 .pass-top{grid-area:top;background:var(--navy);color:var(--yellow);display:flex;align-items:center;gap:8px;padding:9px 14px}
 .pass-top svg{width:18px;height:18px;transform:rotate(45deg);flex:none}
 .pass-top b{font-family:var(--display);font-size:.88rem;letter-spacing:.05em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
