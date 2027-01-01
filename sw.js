@@ -1,4 +1,4 @@
-const CACHE = "bingo-gdn-v6";
+const CACHE = "bingo-gdn-v7";
 const FILES = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "img/ciudad.jpg", "img/neptuno.jpg", "img/zuraw.jpg", "img/mariacka.jpg", "img/pierogi.jpg", "img/malbork.jpg", "img/avion.jpg", "img/maluch.jpg", "img/lago.jpg", "img/sopot.jpg"];
 self.addEventListener("install", e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))));
 self.addEventListener("activate", e => e.waitUntil(
