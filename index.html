@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bingo Gdańsk</title>
+<meta name="description" content="Bingo de viaje, retos y preguntas para Gdańsk y alrededores.">
+<meta name="theme-color" content="#073590">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bingo GDN">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+/* Layout: una columna tipo tarjeta de embarque; pestañas grandes arriba, contenido debajo */
+:root{
+  --bg:#eef2fb; --paper:#ffffff; --ink:#073590; --muted:#4f5f86; --line:#cdd7ee;
+  --amber:#f1c933; --amber-soft:#fff3c2; --brick:#c8372d; --sea:#1f55c4; --ok:#2f7d4a; --bad:#b23b2e;
+  --sky1:#bcd3ff; --sky2:#f4f8ff; --city:#073590; --water:#1f55c4; --plane:#ffffff;
+  --display:"Bricolage Grotesque", "Avenir Next", system-ui, sans-serif;
+  --body:"Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#050f29; --paper:#0b1f4d; --ink:#eef3ff; --muted:#9fb0d6; --line:#1e3570;
+  --amber:#f1c933; --amber-soft:#3a3110; --brick:#ff7a6e; --sea:#7fa8ff; --ok:#6cc48a; --bad:#f07a6b;
+  --sky1:#02081c; --sky2:#173a8f; --city:#010616; --water:#0d2a6e; --plane:#e9eefc; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#050f29; --paper:#0b1f4d; --ink:#eef3ff; --muted:#9fb0d6; --line:#1e3570;
+  --amber:#f1c933; --amber-soft:#3a3110; --brick:#ff7a6e; --sea:#7fa8ff; --ok:#6cc48a; --bad:#f07a6b;
+  --sky1:#02081c; --sky2:#173a8f; --city:#010616; --water:#0d2a6e; --plane:#e9eefc; color-scheme:dark}
+
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0}
+[hidden]{display:none!important}
+img{max-width:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px calc(96px + env(safe-area-inset-bottom,0px))}
+.wrap{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.1}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+
+/* Tarjetas de embarque: carrusel deslizable */
+.passes{display:grid;grid-auto-flow:column;grid-auto-columns:92%;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding-bottom:10px;margin-bottom:-10px}
+.passes::-webkit-scrollbar{display:none}
+@media (min-width:640px){.passes{grid-auto-columns:80%}}
+.pass{scroll-snap-align:center;background:var(--paper);border-radius:16px;display:grid;grid-template-columns:1fr auto;grid-template-areas:"top top" "main stub";overflow:hidden;border:1px solid var(--line);box-shadow:0 4px 14px rgba(7,53,144,.12)}
+.pass-top{grid-area:top;background:#073590;color:#f1c933;display:flex;align-items:center;gap:8px;padding:9px 14px}
+.pass-top svg{width:18px;height:18px;transform:rotate(45deg);flex:none}
+.pass-top b{font-family:var(--display);font-size:.85rem;letter-spacing:.05em;text-transform:uppercase;white-space:nowrap}
+.pass-top .role{margin-left:auto;background:#f1c933;color:#073590;font-weight:700;font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;padding:3px 8px;border-radius:4px;white-space:nowrap}
+.pass-main{grid-area:main;padding:12px 14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.route{display:flex;align-items:center;gap:6px;font-family:var(--display);font-weight:800;font-size:clamp(1.6rem,7vw,2.3rem);color:var(--ink);line-height:1}
+.route small{display:block;font-family:var(--body);font-weight:400;font-size:.66rem;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;margin-top:3px}
+.route .plane{width:.55em;height:.55em;color:var(--amber);transform:rotate(90deg);flex:none}
+.route .dots{flex:1;min-width:6px;border-top:2px dotted var(--line);margin-top:-.5em}
+.name{font-weight:700;font-size:1.05rem;color:var(--ink);letter-spacing:.02em}
+.name span,.fields span{display:block;font-weight:400;font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;font-size:.9rem;font-weight:700}
+.prio{font-style:normal;background:#f1c933;color:#073590;padding:0 6px;border-radius:4px;font-size:.8rem}
+.stub{grid-area:stub;color:#073590;border-left:2px dashed var(--line);padding:12px 10px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;background:#f1c933;min-width:78px;position:relative}
+.stub::before,.stub::after{content:"";position:absolute;left:-10px;width:18px;height:18px;border-radius:50%;background:var(--bg)}
+.stub::before{top:-9px}.stub::after{bottom:-9px}
+.stub b{font-family:var(--display);font-size:1.9rem;line-height:1}
+.stub span{font-size:.62rem;letter-spacing:.1em;text-transform:uppercase;text-align:center;opacity:.8}
+.barcode{display:block;width:52px;height:28px;margin-top:6px;background:repeating-linear-gradient(90deg,#073590 0 2px,transparent 2px 4px,#073590 4px 5px,transparent 5px 8px,#073590 8px 11px,transparent 11px 12px)}
+.pdots{display:flex;justify-content:center;gap:8px;margin-top:-8px}
+.pdots button{width:8px;height:8px;padding:0;border:0;border-radius:99px;background:var(--line);transition:width .2s,background .2s}
+.pdots button[aria-current="true"]{width:22px;background:var(--amber)}
+
+/* Portada */
+.hero{margin:0;border-radius:18px;overflow:hidden;position:relative;aspect-ratio:3/1;max-width:100%;background:var(--paper)}
+.hero img{width:100%;height:100%;object-fit:cover;object-position:center 35%;display:block}
+.hero figcaption{position:absolute;inset:auto 0 0 0;padding:24px 16px 10px;background:linear-gradient(transparent,rgba(3,18,55,.85));color:#fff;font-family:var(--display);font-weight:800;font-size:clamp(1.5rem,6vw,2.2rem);line-height:1}
+.hero figcaption span{display:block;font-family:var(--body);font-weight:700;font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;color:#f1c933;margin-bottom:4px}
+
+/* Pestañas */
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(3,1fr);background:var(--paper);border-top:1px solid var(--line);box-shadow:0 -4px 18px rgba(7,53,144,.10);padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))}
+.tabs button{border:0;background:transparent;padding:6px 4px;display:flex;flex-direction:column;align-items:center;gap:3px;font-weight:700;font-size:.78rem;color:var(--muted);max-width:160px;justify-self:center;width:100%}
+.tabs button i{display:grid;place-items:center;width:56px;height:30px;border-radius:99px;transition:background .2s}
+.tabs button svg{width:22px;height:22px}
+.tabs button[aria-selected="true"]{color:var(--ink)}
+.tabs button[aria-selected="true"] i{background:#f1c933;color:#073590}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+
+.intro{color:var(--muted);margin:0;max-width:60ch}
+section{display:flex;flex-direction:column;gap:14px}
+
+/* Bingo */
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.cell{aspect-ratio:1;max-width:100%;border:0;border-radius:12px;padding:0;position:relative;overflow:hidden;background:var(--paper) center/cover no-repeat;display:flex;align-items:flex-end;text-align:left;transition:transform .15s}
+  display:flex;align-items:center;justify-content:center;text-align:center;font-size:clamp(.9rem,3.8vw,1.1rem);line-height:1.2;padding:8px;position:relative;overflow:hidden;hyphens:auto;word-break:break-word;transition:transform .15s}
+.cell:active{transform:scale(.96)}
+.cell .lbl{position:relative;z-index:1;width:100%;padding:22px 8px 7px;background:linear-gradient(transparent,rgba(3,18,55,.9));color:#fff;font-weight:700;font-size:clamp(.78rem,3.3vw,1rem);line-height:1.15}
+.cell .stamp{position:absolute;inset:0;display:grid;place-items:center;background:rgba(241,201,51,.55);z-index:1}
+.cell .stamp b{width:54%;aspect-ratio:1;border-radius:50%;background:#f1c933;color:#073590;display:grid;place-items:center;font-size:clamp(1.6rem,8vw,2.6rem);box-shadow:0 4px 12px rgba(0,0,0,.3);transform:rotate(-8deg)}
+.cell.on{outline:4px solid #f1c933;outline-offset:-4px}
+.cell.free{background:var(--sea);border-color:var(--sea);color:#fff;font-weight:700}
+.cell.win{outline-color:var(--brick)}
+.hint{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-height:3.2em;font-size:.95rem}
+.hint b{font-family:var(--display)}
+.banner{font-family:var(--display);font-weight:800;font-size:1.6rem;color:var(--brick);text-align:center;min-height:1.2em}
+.banner.pop{animation:pop .5s ease}
+@keyframes pop{0%{transform:scale(.6)}60%{transform:scale(1.15)}100%{transform:scale(1)}}
+
+/* Retos */
+.group h3{font-size:1.05rem;color:var(--sea);letter-spacing:.04em;text-transform:uppercase;font-family:var(--body);font-weight:700;margin-bottom:8px}
+.list{display:flex;flex-direction:column;gap:8px}
+.reto{display:flex;gap:12px;align-items:flex-start;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:14px;text-align:left;width:100%}
+.box{flex:none;width:26px;height:26px;border-radius:7px;border:2px solid var(--muted);display:grid;place-items:center;margin-top:1px;font-weight:700}
+.reto.on{border-color:var(--amber)}
+.reto.on .box{background:var(--amber);border-color:var(--amber);color:#0a1f55}
+.reto.on .txt{text-decoration:line-through;text-decoration-color:var(--amber);color:var(--muted)}
+.reto .txt{min-width:0}
+.reto small{display:block;color:var(--muted);font-size:.85rem;margin-top:2px}
+
+/* Preguntas */
+.q{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.q .n{font-size:.75rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.q h3{font-size:1.15rem;font-weight:600}
+.opts{display:flex;flex-direction:column;gap:6px}
+.opt{border:1.5px solid var(--line);background:transparent;border-radius:10px;padding:11px 12px;text-align:left}
+.opt.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 16%,transparent);font-weight:700}
+.opt.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,transparent)}
+.opt:disabled{cursor:default}
+.why{font-size:.95rem;color:var(--ink);border-top:1px dashed var(--line);padding-top:10px}
+.score{font-family:var(--display);font-weight:800;font-size:1.3rem}
+
+.credits{font-size:.75rem;color:var(--muted);text-align:center;line-height:1.6}
+.credits a{color:inherit}
+.reset{align-self:center;background:transparent;border:1px solid var(--line);border-radius:999px;padding:8px 16px;color:var(--muted);font-size:.9rem}
+.confirm{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;align-items:center;font-size:.9rem}
+.confirm button{border-radius:999px;padding:8px 16px;border:1px solid var(--line);background:var(--paper)}
+.confirm .yes{background:var(--bad);color:#fff;border-color:var(--bad)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.banner:empty{display:none}
+@media (max-width:420px){.stub{color:#0a1f55;min-width:78px;padding:14px 10px}.grid{gap:8px}}
+</style>
+</head>
+<body>
+
+
+<div class="wrap">
+  <figure class="hero">
+    <img src="img/ciudad.jpg" alt="Calle Długi Targ en Gdańsk, con sus casas de colores" width="1400" height="933">
+    <figcaption><span>De Málaga a</span>Gdańsk</figcaption>
+  </figure>
+
+  <div class="passes" id="passes" aria-label="Tarjetas de embarque">
+    <article class="pass">
+      <div class="pass-top">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>
+        <b>Tarjeta de embarque</b><span class="role">Capitán</span>
+      </div>
+      <div class="pass-main">
+        <div class="route">
+          <div>AGP<small>Málaga</small></div>
+          <span class="dots" aria-hidden="true"></span>
+          <svg class="plane" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>
+          <span class="dots" aria-hidden="true"></span>
+          <div>GDN<small>Gdańsk</small></div>
+        </div>
+        <div class="name"><span>Pasajero</span>GUTIÉRREZ ADRIÁN</div>
+        <div class="fields">
+          <div><span>Vuelo</span>GDN27</div>
+          <div><span>Asiento</span>1A</div>
+          <div><span>Embarque</span><em class="prio">Prioridad</em></div>
+        </div>
+      </div>
+      <div class="stub">
+        <b class="stubN">0</b><span>de 9<br>hechas</span>
+        <i class="barcode" aria-hidden="true"></i>
+      </div>
+    </article>
+    <article class="pass">
+      <div class="pass-top">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>
+        <b>Tarjeta de embarque</b><span class="role">Copiloto</span>
+      </div>
+      <div class="pass-main">
+        <div class="route">
+          <div>AGP<small>Málaga</small></div>
+          <span class="dots" aria-hidden="true"></span>
+          <svg class="plane" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>
+          <span class="dots" aria-hidden="true"></span>
+          <div>GDN<small>Gdańsk</small></div>
+        </div>
+        <div class="name"><span>Pasajero</span>GUTIÉRREZ ANTONIO</div>
+        <div class="fields">
+          <div><span>Vuelo</span>GDN27</div>
+          <div><span>Asiento</span>1B</div>
+          <div><span>Embarque</span><em class="prio">Prioridad</em></div>
+        </div>
+      </div>
+      <div class="stub">
+        <b class="stubN">0</b><span>de 9<br>hechas</span>
+        <i class="barcode" aria-hidden="true"></i>
+      </div>
+    </article>
+    <article class="pass">
+      <div class="pass-top">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>
+        <b>Tarjeta de embarque</b><span class="role">Cabin crew</span>
+      </div>
+      <div class="pass-main">
+        <div class="route">
+          <div>AGP<small>Málaga</small></div>
+          <span class="dots" aria-hidden="true"></span>
+          <svg class="plane" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>
+          <span class="dots" aria-hidden="true"></span>
+          <div>GDN<small>Gdańsk</small></div>
+        </div>
+        <div class="name"><span>Pasajero</span>MARTÍN MARI</div>
+        <div class="fields">
+          <div><span>Vuelo</span>GDN27</div>
+          <div><span>Asiento</span>1C</div>
+          <div><span>Embarque</span><em class="prio">Prioridad</em></div>
+        </div>
+      </div>
+      <div class="stub">
+        <b class="stubN">0</b><span>de 9<br>hechas</span>
+        <i class="barcode" aria-hidden="true"></i>
+      </div>
+    </article>
+  </div>
+  <div class="pdots" id="pdots">
+    <button id="pd-0" aria-label="Billete de Adrián" aria-current="true"></button>
+    <button id="pd-1" aria-label="Billete de Antonio"></button>
+    <button id="pd-2" aria-label="Billete de Mari"></button>
+  </div>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" id="t-bingo" aria-selected="true" data-tab="bingo"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></i>Bingo</button>
+    <button role="tab" id="t-retos" aria-selected="false" data-tab="retos"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></svg></i>Retos</button>
+    <button role="tab" id="t-quiz" aria-selected="false" data-tab="quiz"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg></i>Preguntas</button>
+  </nav>
+
+  <section id="bingo">
+    <p class="intro">Toca una casilla cuando la hayáis hecho. Tres en raya es línea. Las nueve, ¡BINGO!</p>
+    <div class="banner" id="banner"></div>
+    <div class="grid" id="grid"></div>
+    <div class="hint" id="hint">Toca una casilla para ver la pista.</div>
+  </section>
+
+  <section id="retos" hidden>
+    <p class="intro">Cinco retos pequeños para el viaje.</p>
+    <div id="retoList"></div>
+  </section>
+
+  <section id="quiz" hidden>
+    <p class="intro">Cinco preguntas sobre Gdańsk. ¿Quién acierta más?</p>
+    <div class="score" id="score">0 aciertos</div>
+    <div id="qList" style="display:flex;flex-direction:column;gap:12px"></div>
+  </section>
+
+  <div id="resetArea" style="display:flex;justify-content:center"></div>
+  <footer class="credits">Fotos de Wikimedia Commons. <a href="https://commons.wikimedia.org/wiki/File:Gda%C5%84sk,_D%C5%82ugi_Targ_(HB1).jpg" target="_blank" rel="noopener">Długi Targ</a>: Henryk Bielamowicz (CC BY-SA 4.0) · <a href="https://commons.wikimedia.org/wiki/File:Monumento_Neptuno,_Gdansk,_Polonia,_2013-05-20,_DD_01.jpg" target="_blank" rel="noopener">Neptuno</a>: Diego Delso (CC BY-SA 3.0) · <a href="https://commons.wikimedia.org/wiki/File:2025-04_Gda%C5%84sk_Brama_%C5%BBuraw_(4).jpg" target="_blank" rel="noopener">Żuraw</a>: Marek Mróz (CC BY-SA 4.0) · <a href="https://commons.wikimedia.org/wiki/File:Gda%C5%84sk_view_14.jpg" target="_blank" rel="noopener">Mariacka</a>: Sirleonidas (CC BY-SA 4.0) · <a href="https://commons.wikimedia.org/wiki/File:Pierogi_z_mas%C5%82em_-_2023.03.31.jpg" target="_blank" rel="noopener">Pierogi</a>: Aw58 (CC BY-SA 4.0) · <a href="https://commons.wikimedia.org/wiki/File:Zesp%C3%B3%C5%82_Zamku_Krzy%C5%BCackiego_MALBORK_01.jpg" target="_blank" rel="noopener">Malbork</a>: Gregy (CC BY-SA 3.0 pl) · <a href="https://commons.wikimedia.org/wiki/File:Ryanair,_EI-DYZ,_Boeing_737-8AS_(49585974527).jpg" target="_blank" rel="noopener">Avión</a>: Anna Zvereva from Tallinn, Estonia (CC BY-SA 2.0) · <a href="https://commons.wikimedia.org/wiki/File:Polski_Fiat_126p_rocznik_1973.jpg" target="_blank" rel="noopener">Fiat 126p</a>: P-szat (Public domain) · <a href="https://commons.wikimedia.org/wiki/File:Wiezyca_Jezioro_Ostrzyckie.jpg" target="_blank" rel="noopener">Lago Ostrzyckie</a>: kkic (CC BY-SA 3.0) · <a href="https://commons.wikimedia.org/wiki/File:Muelle_de_Sopot,_Polonia,_2013-05-22,_DD_21.jpg" target="_blank" rel="noopener">Muelle de Sopot</a>: Diego Delso (CC BY-SA 3.0)</footer>
+</div>
+
+<script>
+const BINGO = [
+  ["img/neptuno.jpg","Fuente de Neptuno","En la plaza principal, Długi Targ. Neptuno está ahí desde 1633."],
+  ["img/zuraw.jpg","Grúa Żuraw","Grúa medieval del puerto, junto al río. El símbolo de Gdańsk."],
+  ["img/mariacka.jpg","Calle Mariacka","La calle antigua más bonita: ámbar, terrazas y gárgolas."],
+  ["img/pierogi.jpg","Comer pierogi","Las empanadillas polacas. Probad las «ruskie», de queso y patata."],
+  ["img/malbork.jpg","Castillo de Malbork","El castillo más grande del mundo. Una hora en tren."],
+  ["img/avion.jpg","Ver despegar un avión","En el aeropuerto de Gdańsk. Adrián dice qué modelo es."],
+  ["img/maluch.jpg","Ver un Fiat «Maluch»","El cochecito polaco de toda la vida. Foto obligatoria."],
+  ["img/lago.jpg","Un lago en Casubia","Lagos y bosques a menos de una hora. Pura naturaleza."],
+  ["img/sopot.jpg","Muelle de Sopot","500 metros de muelle de madera sobre el mar Báltico."],
+];
+
+const RETOS = [
+  {g:"Retos", items:[
+    ["Foto de los tres imitando a Neptuno","Un paraguas vale como tridente."],
+    ["Brindar diciendo «Na zdrowie»","Es «¡salud!» en polaco."],
+    ["Adrián explica qué modelo es el primer avión que veáis allí","Modelo, aerolínea y cómo lo ha sabido."],
+    ["Antonio y Mari eligen el mejor banco con vistas","Sitio oficial de descanso."],
+    ["Dar las gracias en polaco: «Dziękuję»","Se dice más o menos «yen-kú-ye»."],
+  ]},
+];
+
+const QUIZ = [
+  ["¿Cómo se llama el aeropuerto de Gdańsk?",["Chopin","Lech Wałęsa","Juan Pablo II"],1,"Lech Wałęsa, el electricista del astillero que llegó a presidente de Polonia y ganó el Nobel de la Paz."],
+  ["El barrio de Zaspa está construido encima de…",["Un antiguo aeropuerto","Un lago","Un puerto"],0,"Era el aeropuerto antiguo de la ciudad. Una calle sigue el trazado de la vieja pista."],
+  ["¿Dónde empezó la Segunda Guerra Mundial?",["En Westerplatte, en Gdańsk","En Varsovia","En Berlín"],0,"El 1 de septiembre de 1939, en la península de Westerplatte."],
+  ["¿Qué es el ámbar?",["Una piedra volcánica","Resina fósil de árboles","Cristal"],1,"Resina de pinos de hace unos 40 millones de años. A veces tiene insectos dentro."],
+  ["Los enanitos de bronce por las calles son de…",["Gdańsk","Wrocław","Cracovia"],1,"¡Trampa! Son de Wrocław. En Gdańsk abundan los leones del escudo."],
+];
+
+const KEY="gdansk-bingo-v2";
+let S={bingo:[],retos:[],quiz:{}};
+try{const r=localStorage.getItem(KEY); if(r) S=Object.assign(S,JSON.parse(r));}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+
+const $=s=>document.querySelector(s);
+
+// Tabs
+document.querySelectorAll(".tabs button").forEach(b=>b.addEventListener("click",()=>{
+  document.querySelectorAll(".tabs button").forEach(x=>x.setAttribute("aria-selected",x===b));
+  ["bingo","retos","quiz"].forEach(id=>$("#"+id).hidden = id!==b.dataset.tab);
+  const top=$("#"+b.dataset.tab).getBoundingClientRect().top+scrollY-16;
+  if(scrollY>top) scrollTo({top,behavior:"smooth"});
+}));
+
+// Carrusel de billetes
+const PS=$("#passes"), PD=[...document.querySelectorAll("#pdots button")];
+PS.addEventListener("scroll",()=>{
+  const w=PS.firstElementChild.getBoundingClientRect().width+12;
+  const k=Math.round(PS.scrollLeft/w);
+  PD.forEach((d,i)=>d.setAttribute("aria-current",i===k));
+},{passive:true});
+PD.forEach((d,i)=>d.addEventListener("click",()=>PS.children[i].scrollIntoView({behavior:"smooth",block:"nearest",inline:"center"})));
+
+// Bingo: 25 casillas, la 12 es gratis
+const cells=BINGO.map((d,i)=>({idx:i,d}));
+const LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+let lastLines=-1;
+
+function isOn(i){const c=cells[i];return c.free||S.bingo.includes(c.idx);}
+function renderBingo(){
+  const g=$("#grid"); g.innerHTML="";
+  const done=LINES.filter(l=>l.every(isOn));
+  const winSet=new Set(done.flat());
+  cells.forEach((c,i)=>{
+    const b=document.createElement("button");
+    b.className="cell"+(c.free?" free":isOn(i)?" on":"")+(winSet.has(i)&&!c.free?" win":"");
+    b.id="cell-"+i;
+    b.style.backgroundImage=`url("${c.d[0]}")`;
+    b.innerHTML=(isOn(i)?`<span class="stamp"><b>✓</b></span>`:"")+`<span class="lbl">${c.d[1]}</span>`;
+    b.setAttribute("aria-label",c.d[1]+(isOn(i)?", hecho":""));
+    b.setAttribute("aria-pressed",isOn(i));
+    b.addEventListener("click",()=>{
+      if(!c.free){
+        const k=S.bingo.indexOf(c.idx);
+        k>=0?S.bingo.splice(k,1):S.bingo.push(c.idx);
+        save();
+      }
+      $("#hint").innerHTML=`<b>${c.d[1]}.</b> ${c.d[2]}`;
+      renderBingo();
+    });
+    g.appendChild(b);
+  });
+  const n=S.bingo.length; document.querySelectorAll(".stubN").forEach(e=>e.textContent=n);
+  const ban=$("#banner");
+  const txt = n===BINGO.length ? "¡BINGO! Gdańsk conquistado" : done.length ? `¡${done.length} línea${done.length>1?"s":""}!` : "";
+  ban.textContent=txt;
+  if(lastLines!==-1 && done.length>lastLines){ban.classList.remove("pop");void ban.offsetWidth;ban.classList.add("pop");}
+  lastLines=done.length;
+}
+
+// Retos
+function renderRetos(){
+  const root=$("#retoList"); root.innerHTML="";
+  RETOS.forEach((grp,gi)=>{
+    const d=document.createElement("div"); d.className="group";
+    
+    const l=document.createElement("div"); l.className="list";
+    grp.items.forEach((it,ii)=>{
+      const id=gi+"-"+ii, on=S.retos.includes(id);
+      const b=document.createElement("button");
+      b.className="reto"+(on?" on":""); b.id="reto-"+id; b.setAttribute("aria-pressed",on);
+      b.innerHTML=`<span class="box">${on?"✓":""}</span><span class="txt">${it[0]}<small>${it[1]}</small></span>`;
+      b.addEventListener("click",()=>{
+        const k=S.retos.indexOf(id); k>=0?S.retos.splice(k,1):S.retos.push(id); save(); renderRetos();
+      });
+      l.appendChild(b);
+    });
+    d.appendChild(l); root.appendChild(d);
+  });
+}
+
+// Preguntas
+function renderQuiz(){
+  const root=$("#qList"); root.innerHTML="";
+  let ok=0, answered=0;
+  QUIZ.forEach((q,qi)=>{
+    const a=S.quiz[qi];
+    if(a!==undefined){answered++; if(a===q[2]) ok++;}
+    const c=document.createElement("div"); c.className="q";
+    c.innerHTML=`<div class="n">Pregunta ${qi+1} de ${QUIZ.length}</div><h3>${q[0]}</h3>`;
+    const o=document.createElement("div"); o.className="opts";
+    q[1].forEach((t,oi)=>{
+      const b=document.createElement("button"); b.className="opt"; b.id=`q${qi}-o${oi}`; b.textContent=t;
+      if(a!==undefined){
+        b.disabled=true;
+        if(oi===q[2]) b.classList.add("right");
+        else if(oi===a) b.classList.add("wrong");
+      }
+      b.addEventListener("click",()=>{S.quiz[qi]=oi; save(); renderQuiz();});
+      o.appendChild(b);
+    });
+    c.appendChild(o);
+    if(a!==undefined){const w=document.createElement("div"); w.className="why"; w.textContent=(a===q[2]?"¡Correcto! ":"Casi. ")+q[3]; c.appendChild(w);}
+    root.appendChild(c);
+  });
+  $("#score").textContent=`${ok} acierto${ok===1?"":"s"} de ${answered} respondidas`;
+}
+
+// Reset con confirmación en la página
+function renderReset(ask){
+  const r=$("#resetArea");
+  if(!ask){r.innerHTML=`<button class="reset" id="resetBtn">Empezar de cero</button>`; $("#resetBtn").onclick=()=>renderReset(true); return;}
+  r.innerHTML=`<div class="confirm">¿Borrar bingo, retos y respuestas? <button class="yes" id="yesBtn">Borrar todo</button><button id="noBtn">Cancelar</button></div>`;
+  $("#yesBtn").onclick=()=>{S={bingo:[],retos:[],quiz:{}};save();lastLines=-1;renderAll();renderReset(false);};
+  $("#noBtn").onclick=()=>renderReset(false);
+}
+
+function renderAll(){renderBingo();renderRetos();renderQuiz();}
+renderAll(); renderReset(false);
+if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));}
+</script>
+
+</body>
+</html>
