@@ -67,9 +67,9 @@ Leyenda: ✅ arreglado · 🟡 pendiente o aceptado
 
 ## Tests automáticos
 
-En `tests/` (Node + Chrome + axe-core). **31 tests, todos pasan** (1 de enero de 2027).
+En `tests/` (Node + Chrome + axe-core). **32 tests, todos pasan** (1 de enero de 2027).
 
-- `npm test` → 25 tests sin conexión: funcionamiento (deslizar para recargar, bienvenida e impresión de billetes, respuestas por tripulante, respuestas que no se pierden al sincronizar, bingo, líneas, retos, preguntas, reinicio, guardado), accesibilidad (axe-core WCAG 2.2 AA en claro y oscuro, teclado, foco, tamaño táctil, sin scroll horizontal) y seguridad (datos corruptos, CSP activa, nada de terceros, sin `innerHTML`, `eval` ni claves secretas).
+- `npm test` → 26 tests sin conexión: funcionamiento (deslizar para actualizar sin recargar, menú fijo abajo, bienvenida e impresión de billetes, respuestas por tripulante, respuestas que no se pierden al sincronizar, bingo, líneas, retos, preguntas, reinicio, guardado), accesibilidad (axe-core WCAG 2.2 AA en claro y oscuro, teclado, foco, tamaño táctil, sin scroll horizontal) y seguridad (datos corruptos, CSP activa, nada de terceros, sin `innerHTML`, `eval` ni claves secretas).
 - `npm run test:sync` → 6 tests contra Supabase: sin unirse no se ve nada, código falso rechazado, escritura directa bloqueada, valores inventados rechazados, no se tocan otros viajes, dos móviles sincronizados en tiempo real y recuperación si la sesión deja de ser válida.
 
 ## Tercera revisión: tripulante y trivia por persona
@@ -81,3 +81,5 @@ En `tests/` (Node + Chrome + axe-core). **31 tests, todos pasan** (1 de enero de
 | T3 | Animación de impresión | A11y · 2.3.3 | ✅ | Con «reducir movimiento» los billetes aparecen sin animación |
 | T4 | `answer_quiz_by` | Seguridad | ✅ | Solo admite a adrian, antonio o mari, preguntas 0–4 y opciones 0–2. Una respuesta dada no se puede cambiar |
 | T5 | Límite de accesos anónimos de Supabase agotado por los tests | Operación | ✅ | Los tests usan una sola sesión; límite subido en Supabase |
+| T6 | El menú inferior se quedaba a media pantalla en iPhone (barra de Safari) | Fallo | ✅ | Estructura de app: el contenido hace scroll dentro de su zona y el menú es la parte fija de abajo (sin `position: fixed`) |
+| T7 | Deslizar para recargar hacía una recarga completa, con salto | Experiencia | ✅ | Ahora solo pide los datos nuevos y redibuja lo que ha cambiado. La recarga completa queda en «Más opciones» (alternativa al gesto, WCAG 2.5.1) |

@@ -102,8 +102,9 @@
     });
     if (focus) tab.focus();
     const panel = document.getElementById(tab.getAttribute("aria-controls"));
-    const top = panel.getBoundingClientRect().top + scrollY - 16;
-    if (scrollY > top) scrollTo({ top, behavior: reduceMotion ? "auto" : "smooth" });
+    const SC = $("#scroller");
+    const top = panel.getBoundingClientRect().top - SC.getBoundingClientRect().top + SC.scrollTop - 16;
+    if (SC.scrollTop > top) SC.scrollTo({ top, behavior: reduceMotion ? "auto" : "smooth" });
   }
   tabs.forEach((t, i) => {
     t.addEventListener("click", () => selectTab(t, false));
@@ -269,7 +270,7 @@
 
   // ───── Bienvenida: Empezar viaje → ¿Quién eres? → Imprimiendo billetes ─────
   const onb = $("#onb");
-  const outside = [document.querySelector(".wrap"), document.querySelector(".tabs")];
+  const outside = [document.querySelector(".scroller"), document.querySelector(".tabs")];
   function showStep(id) {
     ["#onbStart", "#onbWho", "#onbPrint"].forEach((s) => { $(s).hidden = s !== id; });
     const h = $(id).querySelector("h2"); if (h) h.focus();
@@ -375,13 +376,13 @@
       txt.textContent = px >= LIMIT ? "Suelta para recargar" : "Desliza para recargar";
     };
     addEventListener("touchstart", (e) => {
-      if (busy || !onb.hidden || scrollY > 0 || e.touches.length !== 1) { y0 = null; return; }
+      if (busy || !onb.hidden || $("#scroller").scrollTop > 0 || e.touches.length !== 1) { y0 = null; return; }
       y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; ptr.classList.add("dragging");
     }, { passive: true });
     addEventListener("touchmove", (e) => {
       if (y0 === null) return;
       const dy = e.touches[0].clientY - y0, dx = Math.abs(e.touches[0].clientX - x0);
-      if (dy <= 0 || dx > dy || scrollY > 0) { set(0); return; }
+      if (dy <= 0 || dx > dy || $("#scroller").scrollTop > 0) { set(0); return; }
       if (e.cancelable) e.preventDefault();
       set(dy * 0.5);
     }, { passive: false });
@@ -389,9 +390,19 @@
       if (y0 === null) return;
       y0 = null; ptr.classList.remove("dragging");
       if (pull >= LIMIT) {
-        busy = true; ptr.classList.add("loading"); txt.textContent = "Recargando…";
+        busy = true; ptr.classList.add("loading"); txt.textContent = "Actualizando…";
         ptr.style.setProperty("--pull", "80px");
-        reloadApp();
+        const started = Date.now();
+        const work = window.Sync ? Sync.refresh() : Promise.resolve();
+        // Busca también versión nueva de la app, en segundo plano
+        if (navigator.serviceWorker) navigator.serviceWorker.getRegistration().then((r) => r && r.update()).catch(() => {});
+        work.catch(() => {}).then(() => {
+          setTimeout(() => {
+            ptr.classList.remove("loading"); busy = false; set(0);
+            const st = $("#sync").dataset.state;
+            toast(st === "ok" ? "Actualizado" : st === "offline" ? "Sin conexión. Se actualizará al volver la cobertura." : "Actualizado en este móvil");
+          }, Math.max(0, 600 - (Date.now() - started)));
+        });
       } else set(0);
     });
   })();
@@ -423,8 +434,13 @@
     Sync.init({
       progress(remote) {
         // Si el servidor no trae respuestas por persona, se conservan las del móvil
-        S = clean({ ...remote, quizBy: remote.quizBy === undefined ? S.quizBy : remote.quizBy }); save();
-        keepFocus(() => { renderBingo(); renderRetos(); renderQuiz(); });
+        const next = clean({ ...remote, quizBy: remote.quizBy === undefined ? S.quizBy : remote.quizBy });
+        const sameList = (a, b) => JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
+        const bingoCh = !sameList(next.bingo, S.bingo), retosCh = !sameList(next.retos, S.retos);
+        const quizCh = JSON.stringify(next.quizBy) !== JSON.stringify(S.quizBy);
+        if (!bingoCh && !retosCh && !quizCh) return; // nada nuevo: no se toca la pantalla
+        S = next; save();
+        keepFocus(() => { if (bingoCh) renderBingo(); if (retosCh) renderRetos(); if (quizCh) renderQuiz(); });
       },
       status: setSync,
       joined: () => showJoined(true),

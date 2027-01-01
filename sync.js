@@ -187,6 +187,8 @@
     get enabled() { return enabled; },
     get joined() { return !!trip; },
     init, join, inviteLink,
+    // Pide los datos nuevos sin recargar la página
+    refresh: async () => { if (sb && trip) await flush(); },
     toggleBingo: (cell, on) => queue("toggle_bingo", { p_cell: cell, p_on: on }),
     toggleReto: (id, on) => queue("toggle_reto", { p_reto: id, p_on: on }),
     answer: (person, q, opt) => queue("answer_quiz_by", { p_person: person, p_q: q, p_opt: opt }),

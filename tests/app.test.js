@@ -106,16 +106,16 @@ test("no pide código de vuelo, y sin cobertura sigue funcionando", async () => 
   assert.notEqual(await page.$eval("#sync", (e) => e.dataset.state), "ok", "avisa de que no está sincronizado");
 });
 
-test("deslizar hacia abajo desde arriba recarga la app", async () => {
+test("deslizar hacia abajo actualiza sin recargar la página", async () => {
   const page = await open();
-  await page.evaluate(() => { window.__noReload = true; });
+  await page.evaluate(() => { window.__marca = 1; });
   await page.touchscreen.touchStart(200, 150);
   for (let y = 160; y <= 420; y += 20) await page.touchscreen.touchMove(200, y);
   assert.equal(await page.$eval("#ptrTxt", (e) => e.textContent), "Suelta para recargar");
-  const nav = page.waitForNavigation({ waitUntil: "networkidle0", timeout: 10000 });
   await page.touchscreen.touchEnd();
-  await nav;
-  assert.equal(await page.evaluate(() => window.__noReload), undefined, "la página se ha recargado");
+  await page.waitForFunction(() => document.querySelector("#toast").textContent !== "", { timeout: 10000 });
+  assert.equal(await page.evaluate(() => window.__marca), 1, "no ha recargado la página");
+  assert.equal(await page.$eval("#ptr", (e) => e.classList.contains("loading")), false, "el indicador se recoge");
 });
 
 test("un deslizamiento corto no recarga", async () => {
@@ -133,7 +133,7 @@ test("un deslizamiento corto no recarga", async () => {
 test("primera vez: Empezar el embarque → ¿Quién eres? → imprime los billetes", async () => {
   const page = await open({ me: null });
   assert.equal(await page.$eval("#onb", (e) => e.hidden), false, "sale la bienvenida");
-  assert.equal(await page.$eval(".wrap", (e) => e.inert), true, "el resto de la app queda inactivo");
+  assert.equal(await page.$eval(".scroller", (e) => e.inert), true, "el resto de la app queda inactivo");
   await page.click("#onbBegin");
   assert.equal(await page.evaluate(() => document.activeElement.id), "onbWhoTitle");
   await page.click('.who button[data-p="mari"]');
@@ -268,6 +268,18 @@ test("sin scroll horizontal en un móvil de 320 px", async () => {
   const page = await open();
   await page.setViewport({ width: 320, height: 700 });
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
+  assert.equal(await page.$eval("#scroller", (e) => e.scrollWidth <= e.clientWidth), true);
+});
+
+test("el menú de abajo se queda pegado abajo al hacer scroll", async () => {
+  const page = await open();
+  const pos = () => page.$eval(".tabs", (t) => Math.round(innerHeight - t.getBoundingClientRect().bottom));
+  assert.equal(await pos(), 0, "pegado al borde inferior");
+  assert.equal(await page.$eval(".tabs", (t) => getComputedStyle(t).position), "relative", "no es un elemento flotante");
+  await page.$eval("#scroller", (s) => s.scrollTo(0, 99999));
+  assert.equal(await pos(), 0, "sigue abajo tras hacer scroll");
+  await page.setViewport({ width: 390, height: 600 }); // barra del navegador que aparece
+  assert.equal(await pos(), 0, "y cuando cambia el alto de la pantalla");
 });
 
 // ───────── Seguridad ─────────
