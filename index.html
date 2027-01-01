@@ -63,7 +63,7 @@ button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
 .route .dots{flex:1;min-width:6px;border-top:2px dotted var(--line);margin-top:-.5em}
 .name{font-weight:700;font-size:1.05rem;color:var(--ink);letter-spacing:.02em}
 .name span,.fields span{display:block;font-weight:400;font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
-.fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;font-size:.9rem;font-weight:700}
+.fields{display:grid;grid-template-columns:auto minmax(0,1.4fr) auto;gap:8px 12px;font-size:.88rem;font-weight:700;line-height:1.25}
 .prio{font-style:normal;background:#f1c933;color:#073590;padding:0 6px;border-radius:4px;font-size:.8rem}
 .stub{grid-area:stub;color:#073590;border-left:2px dashed var(--line);padding:12px 10px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;background:#f1c933;min-width:78px;position:relative}
 .stub::before,.stub::after{content:"";position:absolute;left:-10px;width:18px;height:18px;border-radius:50%;background:var(--bg)}
@@ -184,7 +184,7 @@ section{display:flex;flex-direction:column;gap:14px}
         <div class="name"><span>Piloto</span>GUTIÉRREZ ADRIÁN</div>
         <div class="fields">
           <div><span>Vuelo</span>GDN27</div>
-          <div><span>Asiento</span>1A</div>
+          <div><span>Asiento</span>Piloto al mando</div>
           <div><span>Embarque</span><em class="prio">Prioridad</em></div>
         </div>
       </div>
@@ -209,7 +209,7 @@ section{display:flex;flex-direction:column;gap:14px}
         <div class="name"><span>Copiloto</span>GUTIÉRREZ ANTONIO</div>
         <div class="fields">
           <div><span>Vuelo</span>GDN27</div>
-          <div><span>Asiento</span>1B</div>
+          <div><span>Asiento</span>Segundo al mando</div>
           <div><span>Embarque</span><em class="prio">Prioridad</em></div>
         </div>
       </div>
@@ -234,7 +234,7 @@ section{display:flex;flex-direction:column;gap:14px}
         <div class="name"><span>Cabin crew</span>MARTÍN MARI</div>
         <div class="fields">
           <div><span>Vuelo</span>GDN27</div>
-          <div><span>Asiento</span>1C</div>
+          <div><span>Asiento</span>Jump seat</div>
           <div><span>Embarque</span><em class="prio">Prioridad</em></div>
         </div>
       </div>
